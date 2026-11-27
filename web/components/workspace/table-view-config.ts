@@ -108,6 +108,8 @@ export function getStatusIcon(status: Task["status"]): LucideIcon {
 export function getStatusClass(status: Task["status"], isArchived = false) {
   if (isArchived) return "text-muted-foreground bg-muted";
   switch (status) {
+    case "todo":
+      return "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20";
     case "pending":
       return "text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900/30";
     case "done":
