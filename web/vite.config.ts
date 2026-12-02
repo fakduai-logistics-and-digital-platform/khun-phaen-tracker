@@ -7,6 +7,8 @@ import { imagesOptimizer } from "@vinext/cloudflare/images/images-optimizer";
 const IGNORED_BUILD_WARNINGS = new Set(["SOURCEMAP_BROKEN", "INEFFECTIVE_DYNAMIC_IMPORT"]);
 
 export default defineConfig({
+  // jSquash loads its .wasm next to its own modules; pre-bundling in dev would move the JS away from them.
+  optimizeDeps: { exclude: ["@jsquash/avif", "@jsquash/jpeg", "@jsquash/oxipng", "@jsquash/resize", "@jsquash/webp"] },
   build: {
     // Excalidraw is lazy-loaded and legitimately large.
     chunkSizeWarningLimit: 2500,

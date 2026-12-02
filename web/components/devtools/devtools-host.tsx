@@ -8,13 +8,16 @@ import { destroyNotifications, initNotifications } from "@/lib/stores/notificati
 import { createUIActions, modals, type ModalName } from "@/lib/stores/uiActions";
 import { ApiTester } from "./api-tester";
 import { BookmarkManager } from "./bookmark-manager";
+import { ContrastChecker } from "./contrast-checker";
 import { CsvJsonViewer } from "./csv-json-viewer";
 import { DiffChecker } from "./diff-checker";
 import { EncoderDecoder } from "./encoder-decoder";
 import { HtmlPreview } from "./html-preview";
+import { ImageOptimizer } from "./image-optimizer";
 import { JsonYamlConverter } from "./json-yaml-converter";
 import { QuickNotes } from "./quick-notes";
 import { RegexTester } from "./regex-tester";
+import { ThaiPlaceholder } from "./thai-placeholder";
 import { WhiteboardModal } from "./whiteboard-modal";
 
 const ui = createUIActions();
@@ -68,6 +71,9 @@ export function DevToolsHost() {
       {open.diffChecker && <DiffChecker onClose={close("diffChecker")} />}
       {open.csvJsonViewer && <CsvJsonViewer onClose={close("csvJsonViewer")} />}
       {open.encoderDecoder && <EncoderDecoder onClose={close("encoderDecoder")} />}
+      {open.contrastChecker && <ContrastChecker onClose={close("contrastChecker")} />}
+      {open.thaiPlaceholder && <ThaiPlaceholder onClose={close("thaiPlaceholder")} />}
+      {open.imageOptimizer && <ImageOptimizer onClose={close("imageOptimizer")} />}
       {open.whiteboard && (
         <WhiteboardModal
           onClose={close("whiteboard")}

@@ -37,7 +37,10 @@ export type ModalName =
   | "apiTester"
   | "diffChecker"
   | "csvJsonViewer"
-  | "encoderDecoder";
+  | "encoderDecoder"
+  | "contrastChecker"
+  | "thaiPlaceholder"
+  | "imageOptimizer";
 
 export type ModalState = {
   form: boolean;
@@ -64,6 +67,9 @@ export type ModalState = {
   diffChecker: boolean;
   csvJsonViewer: boolean;
   encoderDecoder: boolean;
+  contrastChecker: boolean;
+  thaiPlaceholder: boolean;
+  imageOptimizer: boolean;
 };
 
 const initialModalState: ModalState = {
@@ -91,6 +97,9 @@ const initialModalState: ModalState = {
   diffChecker: false,
   csvJsonViewer: false,
   encoderDecoder: false,
+  contrastChecker: false,
+  thaiPlaceholder: false,
+  imageOptimizer: false,
 };
 
 export const modals = writable<ModalState>(initialModalState);

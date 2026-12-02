@@ -4,14 +4,18 @@ import {
   Bookmark,
   Braces,
   Code2,
+  Contrast,
   FileText,
   GitCompare,
+  ImageDown,
   Globe,
   Key,
+  Palette,
   PenTool,
   Regex,
   SquareTerminal,
   Table,
+  Type,
   Wrench,
   ChevronRight,
   type LucideIcon,
@@ -120,11 +124,17 @@ export function SidebarUtilityTools() {
     { modal: "csvJsonViewer", icon: Table, label: t("csvJsonViewer__title") },
     { modal: "encoderDecoder", icon: Key, label: t("encoderDecoder__sidebar_label") },
   ];
+  const design: UtilityItem[] = [
+    { modal: "contrastChecker", icon: Contrast, label: t("contrastChecker__title") },
+    { modal: "thaiPlaceholder", icon: Type, label: t("thaiPlaceholder__title") },
+    { modal: "imageOptimizer", icon: ImageDown, label: t("imageOptimizer__title") },
+  ];
 
   return (
     <>
       <UtilityGroup id="general" icon={Wrench} label={t("devtools__group_general")} items={general} defaultOpen />
       <UtilityGroup id="developer" icon={SquareTerminal} label={t("devtools__group_developer")} items={developer} />
+      <UtilityGroup id="design" icon={Palette} label={t("devtools__group_design")} items={design} />
     </>
   );
 }
