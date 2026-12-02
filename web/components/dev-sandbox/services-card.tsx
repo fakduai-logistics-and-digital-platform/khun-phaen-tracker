@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   SANDBOX_SERVICES,
+  SERVICE_USER,
   sandbox,
   servicePort,
   startService,
@@ -40,16 +41,49 @@ function connection(service: SandboxService, host: string, password: string) {
       const url = `mongodb://postgres:${password}@${host}:${port}/ferretdb?authMechanism=PLAIN`;
       return { url, cli: `mongosh "${url}"` };
     }
+    case "nats": {
+      const url = `nats://${SERVICE_USER}:${password}@${host}:${port}`;
+      return { url, cli: `nats -s "${url}" sub ">"` };
+    }
+    case "mqtt":
+      return {
+        url: `mqtt://${SERVICE_USER}:${password}@${host}:${port}`,
+        cli: `mosquitto_sub -h ${host} -p ${port} -u ${SERVICE_USER} -P ${password} -t "#" -v`,
+      };
+    case "search": {
+      const url = `http://${SERVICE_USER}:${password}@${host}:${port}`;
+      return { url, cli: `curl "${url}/sql?mode=raw" --data-urlencode "query=SHOW TABLES"` };
+    }
   }
 }
 
-const CLI_LABEL: Record<SandboxService, string> = { redis: "redis-cli", postgres: "psql", mongodb: "mongosh" };
+const CLI_LABEL: Record<SandboxService, string> = {
+  redis: "redis-cli",
+  postgres: "psql",
+  mongodb: "mongosh",
+  nats: "nats",
+  mqtt: "mosquitto_sub",
+  search: "curl",
+};
+
+/** The user each service expects; Valkey only checks the password. */
+const USER: Record<SandboxService, string | null> = {
+  redis: null,
+  postgres: "postgres",
+  mongodb: "postgres",
+  nats: SERVICE_USER,
+  mqtt: SERVICE_USER,
+  search: SERVICE_USER,
+};
 
 /** The product that actually runs, linked to its project, and what it stands in for. */
 const PRODUCT: Record<SandboxService, { name: string; site: string; standsInFor?: string }> = {
   redis: { name: "Valkey", site: "https://valkey.io", standsInFor: "Redis" },
   postgres: { name: "PostgreSQL", site: "https://www.postgresql.org" },
   mongodb: { name: "FerretDB", site: "https://www.ferretdb.com", standsInFor: "MongoDB" },
+  nats: { name: "NATS", site: "https://nats.io" },
+  mqtt: { name: "Mosquitto", site: "https://mosquitto.org" },
+  search: { name: "Manticore Search", site: "https://manticoresearch.com", standsInFor: "Elasticsearch" },
 };
 
 export function ServicesCard() {
@@ -120,7 +154,7 @@ export function ServicesCard() {
                 )}
                 {running && host && saved && (
                   <dl className="mt-3 ms-12 divide-y rounded-lg border px-4">
-                    {service !== "redis" && <CopyRow label={t("devSandbox__field_user")} value="postgres" />}
+                    {USER[service] && <CopyRow label={t("devSandbox__field_user")} value={USER[service]} />}
                     <CopyRow label={t("devSandbox__field_url")} value={url} secret />
                     <CopyRow label={CLI_LABEL[service]} value={cli} secret />
                   </dl>

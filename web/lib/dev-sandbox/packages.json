@@ -102,6 +102,16 @@
         {
           "file": "postgresql18-18.7-r0.apk",
           "sha256": "f812090cc09c32b8328a6f58ee6ef6424074d784928b54738e2819ed9ae480a6"
+        },
+        {
+          "file": "postgresql-pgvector-0.8.1-r0.apk",
+          "sha256": "d2aba4259936e9aa03aa22e4aff27609621a775c4a644402ce208ad1d1c3fe92",
+          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/aarch64/postgresql-pgvector-0.8.1-r0.apk"
+        },
+        {
+          "file": "postgresql-timescaledb-2.25.2-r0.apk",
+          "sha256": "ebcfe203d9fa5790fb1ab0dce94f5950c777c7676acdd4aa44d8610daf81d360",
+          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/aarch64/postgresql-timescaledb-2.25.2-r0.apk"
         }
       ]
     },
@@ -116,6 +126,283 @@
           "sha256": "09177f93a653f3e8236af0c1a5acb3a7d4bdf803b861968ed3e7eab51af985fa",
           "url": "https://github.com/FerretDB/FerretDB/releases/download/v1.24.2/ferretdb-linux-arm64",
           "gzip": true
+        }
+      ]
+    },
+    "nats": {
+      "port": 4222,
+      "requires": [],
+      "files": [
+        {
+          "file": "nats-server-2.14.9-r0.apk",
+          "sha256": "0d6222b95c18228af37290875fba333fe91eecfaaaa95db871faf322979a6f62",
+          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/aarch64/nats-server-2.14.9-r0.apk"
+        }
+      ]
+    },
+    "mqtt": {
+      "port": 1883,
+      "requires": [],
+      "files": [
+        {
+          "file": "cjson-1.7.19-r1.apk",
+          "sha256": "eb789967d0a757e4b0dc64965651d4c31628a98549cff1ae68be4cc01e266ca1"
+        },
+        {
+          "file": "ncurses-terminfo-base-6.6_p20260516-r0.apk",
+          "sha256": "e0c546b9461bdce206a90bc720cb69aa4628b5a5b8d908c3e5084e00f28f6a9d"
+        },
+        {
+          "file": "libncursesw-6.6_p20260516-r0.apk",
+          "sha256": "51a7aa4b3ec40b144d0801c0544e0a9f62e2a41d04b6067bb5e95786040741c6"
+        },
+        {
+          "file": "libedit-20260508.3.1-r1.apk",
+          "sha256": "3055936ce398b3657fe6b0c7c6ce95618bfb2b21364d7aea823a192bb8237ac3"
+        },
+        {
+          "file": "brotli-libs-1.2.1-r0.apk",
+          "sha256": "f802b9d5a329c216f02e73607cb8f662c434767e41686367ac0afcf6d0d45d64"
+        },
+        {
+          "file": "gmp-6.3.0-r4.apk",
+          "sha256": "4dab6e86b850fe1b5bc0cf2fac17efa4d7f648bea44f3d9019694cc1e1cb12b7"
+        },
+        {
+          "file": "nettle-3.10.2-r0.apk",
+          "sha256": "573c54ecb55b157d9cd5323eb3a9bb9d87b375ee20392a6a9d16c0ba098af9e5"
+        },
+        {
+          "file": "libunistring-1.4.2-r0.apk",
+          "sha256": "58abfcbce2459071c505771a572a79953d6043d72b643ed0d5285ca39cdaf85c"
+        },
+        {
+          "file": "libidn2-2.3.8-r0.apk",
+          "sha256": "d02ffda4510652f89c5fb89cd2e7ff721afb0c74e7d75476ad60bebe7ac0ae20"
+        },
+        {
+          "file": "libffi-3.8.2-r0.apk",
+          "sha256": "231d78957b26072bee17deab6cfc26c6ad3336ab52435f479ad63a2af1e6d1d4"
+        },
+        {
+          "file": "libtasn1-4.21.0-r0.apk",
+          "sha256": "c9fcd102c576a05675ebf4d61f147e5209fd4518e8627f229032240afaf7624b"
+        },
+        {
+          "file": "p11-kit-0.26.2-r0.apk",
+          "sha256": "0ad7cbbc011491b604b4d8fb8aafb6ce2a271c19eb8b785dd51f1704c61c58a5"
+        },
+        {
+          "file": "zstd-libs-1.6.0-r1.apk",
+          "sha256": "923a9b5fffbc8272ce65b67fa7f768a9e3ea55c395b36030dc11635f29645eae"
+        },
+        {
+          "file": "gnutls-3.8.14-r0.apk",
+          "sha256": "08b57e617c3e829736103d62178bf88d7abb5eb0e52e7e98dce65bacf87066a7"
+        },
+        {
+          "file": "libmicrohttpd-1.0.5-r0.apk",
+          "sha256": "8fb63338c01da9053daaea7864d37b15a040463c5ffba55559aee23b106fae89"
+        },
+        {
+          "file": "c-ares-1.34.9-r0.apk",
+          "sha256": "1bda7f36597a3f6d616b0c8bd25cd611299bf353ec5ee2ae102e97694885c2f1"
+        },
+        {
+          "file": "mosquitto-libs-2.1.2-r1.apk",
+          "sha256": "c8127251fe6829bf99a2d52fbc0bad8609c83ba81f0011fb3aab7a48fcddbf74"
+        },
+        {
+          "file": "sqlite-libs-3.53.4-r0.apk",
+          "sha256": "b39d8d73c1208838a436f2d481ba605b52a095f8d6ff781556eafc81cd1a13e9"
+        },
+        {
+          "file": "libwebsockets-4.3.5-r2.apk",
+          "sha256": "6f03f5c8d6e5a39a7a06a8db787566985c33f60ba0a5c3be20e78f95d7c3a53e"
+        },
+        {
+          "file": "mosquitto-2.1.2-r1.apk",
+          "sha256": "27847fd4761333a97f32ac720964d382bca6d3ca35899bf0265d23178a432b90"
+        }
+      ]
+    },
+    "search": {
+      "port": 9308,
+      "requires": [],
+      "files": [
+        {
+          "file": "libgcc-15.2.0-r5.apk",
+          "sha256": "369aaa6e9d099a737bad6dd3e6c2fe7bb1547ca26d22b94ee0411228f709b403"
+        },
+        {
+          "file": "libstdc++-15.2.0-r5.apk",
+          "sha256": "2302e766d4e4926038ec166ecb85837ee884576115236ddb565e3a5fca4a11d7"
+        },
+        {
+          "file": "boost1.84-context-1.84.0-r6.apk",
+          "sha256": "11f0ad889eb453dbf2da16e306baff242026de6008811ae22b5dfd647a175e3a"
+        },
+        {
+          "file": "icu-data-en-78.1-r0.apk",
+          "sha256": "3fa1dfb91a081f73c32a46f6ec054196caa37c9fd9569c433ddf6b29415dcf13"
+        },
+        {
+          "file": "icu-libs-78.1-r0.apk",
+          "sha256": "2393882dcf1e3f5be98696665c3468dd0d2a85cd568d50abd232729863df9738"
+        },
+        {
+          "file": "abseil-cpp-city-20250814.1-r0.apk",
+          "sha256": "638d0d4f1eb08cf2f689322e5549051f20754bd80169cc2395c17afda6fa7b43"
+        },
+        {
+          "file": "abseil-cpp-hash-20250814.1-r0.apk",
+          "sha256": "1a9244bdf65136f54db1383a4c3d2c783f24416d12cd70526f175007b6d5e9ed"
+        },
+        {
+          "file": "abseil-cpp-leak-check-20250814.1-r0.apk",
+          "sha256": "ec6b2eb1f5577b1febc0f06c5443a4410a9e6320af80caf159e7d972d66dae1b"
+        },
+        {
+          "file": "abseil-cpp-log-internal-nullguard-20250814.1-r0.apk",
+          "sha256": "ac61a44422af6cfaff2a9046c3ec07603072705cb4a051c4e34403de16f27833"
+        },
+        {
+          "file": "abseil-cpp-raw-logging-internal-20250814.1-r0.apk",
+          "sha256": "30679288b05533c12cd7ccffe2949d852b6df66ed87505af72a4240652cb87dd"
+        },
+        {
+          "file": "abseil-cpp-strings-internal-20250814.1-r0.apk",
+          "sha256": "5882652406afe9f91d62473c6a91372532c4f829036bb300239712679001e43f"
+        },
+        {
+          "file": "abseil-cpp-strings-20250814.1-r0.apk",
+          "sha256": "8ab707d857ba0953413a2ea07195d1d8aac59f65edbe6fb779534b2549409830"
+        },
+        {
+          "file": "abseil-cpp-log-internal-check-op-20250814.1-r0.apk",
+          "sha256": "fa6f3fe102610e74f3e14ad0658d4dcf08a89d58021c7038652f29030b8bbe03"
+        },
+        {
+          "file": "abseil-cpp-spinlock-wait-20250814.1-r0.apk",
+          "sha256": "5e91ee299b88349bc643d3fb6a922f8838d43d2fef71f252c559a8ea94333da9"
+        },
+        {
+          "file": "abseil-cpp-base-20250814.1-r0.apk",
+          "sha256": "907eeccf2f5876d290c745aab7f383d1fc45f2fb5722b818adf6824b290a781a"
+        },
+        {
+          "file": "abseil-cpp-debugging-internal-20250814.1-r0.apk",
+          "sha256": "246737ccdf5713ee199d35cfa725f5945bd5d18df7695278557b442ebd82cfec"
+        },
+        {
+          "file": "abseil-cpp-malloc-internal-20250814.1-r0.apk",
+          "sha256": "873e3b8c6eafbfd232e550734b0e74fcbcfe0330d8b710325386ea483cb30775"
+        },
+        {
+          "file": "abseil-cpp-stacktrace-20250814.1-r0.apk",
+          "sha256": "fbb490edbf19b6590e609a4ba613258f07aba83154ce30ad7f555346e80e1877"
+        },
+        {
+          "file": "abseil-cpp-symbolize-20250814.1-r0.apk",
+          "sha256": "6edf8c0c43d9b937229df801f96f7a8ddade2247ba2be7da8f3b57f6dfe662f4"
+        },
+        {
+          "file": "abseil-cpp-examine-stack-20250814.1-r0.apk",
+          "sha256": "debce65b0a124ca6636d590366463b48b3522f3bf1c7dba6d1b647c77ba78948"
+        },
+        {
+          "file": "abseil-cpp-log-globals-20250814.1-r0.apk",
+          "sha256": "9c5085b07889c2c7462aec11b5ab66349d693a623ee107f31ca9d082dfa061d3"
+        },
+        {
+          "file": "abseil-cpp-log-internal-globals-20250814.1-r0.apk",
+          "sha256": "df2434f2dda8ce68f5ce69b357e44c7801acfd117cbf930f4026ff1f9de9eaf2"
+        },
+        {
+          "file": "abseil-cpp-int128-20250814.1-r0.apk",
+          "sha256": "8195ac1ea7b7d3b974386f0e90b0c44e1b87a19f6845b992411063eb2acf25e0"
+        },
+        {
+          "file": "abseil-cpp-str-format-internal-20250814.1-r0.apk",
+          "sha256": "ff45380c905ce911a1ab0e4f3bdf3afd2bd28de8c800d4de2c5f1d76ffafa873"
+        },
+        {
+          "file": "abseil-cpp-time-zone-20250814.1-r0.apk",
+          "sha256": "75f9585f4b66f8cb0d3618e8ada888b16f88d9d3e2d1ce349bbb0f2890b011ff"
+        },
+        {
+          "file": "abseil-cpp-time-20250814.1-r0.apk",
+          "sha256": "7ecbac5d4d6b3854fcb9e076b18eb0438776194e5e290cad5a45305244b7c270"
+        },
+        {
+          "file": "abseil-cpp-log-internal-format-20250814.1-r0.apk",
+          "sha256": "7146cf1c7f927470eaafe6820e92bb09b92253f3cf6b7aefe20962240360c1a8"
+        },
+        {
+          "file": "abseil-cpp-log-sink-20250814.1-r0.apk",
+          "sha256": "cae6431c7a9c1c13dda48120e0cf5c5d87fa04c35cd7295fd2bfcc867975ec5c"
+        },
+        {
+          "file": "abseil-cpp-kernel-timeout-internal-20250814.1-r0.apk",
+          "sha256": "9bcddd5df3475121e2e1d1c6a8bc24599a4027a9e95c2a51c672c36926f21aed"
+        },
+        {
+          "file": "abseil-cpp-tracing-internal-20250814.1-r0.apk",
+          "sha256": "7fd26ff435dc200b234c27fcb5df3d81cf05b7e3949f2f8e0c0619e172528e52"
+        },
+        {
+          "file": "abseil-cpp-synchronization-20250814.1-r0.apk",
+          "sha256": "7f49bfc5647aad1969d153dc7ae03022e478a6a0f3f95d0b80ea55c3814406cc"
+        },
+        {
+          "file": "abseil-cpp-log-internal-log-sink-set-20250814.1-r0.apk",
+          "sha256": "f9a5a8c03f9c395979df36e75012912b7ab212cdf0308ad8352c2e99bd0a9993"
+        },
+        {
+          "file": "abseil-cpp-log-internal-proto-20250814.1-r0.apk",
+          "sha256": "f0091516f33044f311c255d82121fbb14a73a569f3910aa519efab6c0c227426"
+        },
+        {
+          "file": "abseil-cpp-log-internal-structured-proto-20250814.1-r0.apk",
+          "sha256": "23775de976bbaae6295a55dd615bd0e8553676596881d574bd7f63f5e76551b2"
+        },
+        {
+          "file": "abseil-cpp-strerror-20250814.1-r0.apk",
+          "sha256": "1474b3f12dbf1fb45455d19ad6b7be7df5685615dcf8bc5910bda8296339df0f"
+        },
+        {
+          "file": "abseil-cpp-log-internal-message-20250814.1-r0.apk",
+          "sha256": "86b7b7db767cb762e57a36243076e5f18c304d3aeeea7a4e3622e35098d7028f"
+        },
+        {
+          "file": "abseil-cpp-hashtablez-sampler-20250814.1-r0.apk",
+          "sha256": "8036295744cf4ad70563de67ef39860adf60a1e414f35647548a2594bb854d6f"
+        },
+        {
+          "file": "abseil-cpp-raw-hash-set-20250814.1-r0.apk",
+          "sha256": "be02a34de7170db4ec7d5abcf4ddcd09edc975e85b01adedf70d6d8ae9260f21"
+        },
+        {
+          "file": "re2-2025.11.05-r3.apk",
+          "sha256": "a6c2511ffa547e5c8329080687c8bcacde0b2e57edda6a0d74477d0fa3a0a1e6",
+          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/aarch64/re2-2025.11.05-r3.apk"
+        },
+        {
+          "file": "libstemmer-2.2.0-r0.apk",
+          "sha256": "63efc9036718bfa8d3e8dbb9886f84c4c5ecb4b39759794c77edf2b3a9993947"
+        },
+        {
+          "file": "manticore-17.5.1-r0.apk",
+          "sha256": "d0e3775a25b8f816e702bf664ed66e05f2c22385f393a04dfb83f25b18585e20",
+          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/aarch64/manticore-17.5.1-r0.apk"
+        },
+        {
+          "file": "pcre2-10.49-r0.apk",
+          "sha256": "03efd0b29f7f38deb10a9ccb54f56e19683eb7ac27eb1f347e6dbd2e59ea000d"
+        },
+        {
+          "file": "nginx-1.30.8-r1.apk",
+          "sha256": "e4b8efa503cd833005dcc9266df2771f357ddb7629b6373e40f76b2d19feef10"
         }
       ]
     }

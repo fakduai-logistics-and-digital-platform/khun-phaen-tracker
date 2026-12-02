@@ -44,6 +44,8 @@ const STORAGE_KEY = "kp-dev-sandbox";
 const NO_WISP = "wss://wisp.invalid/";
 const PG_DATA = "/var/lib/kp-postgres";
 const PSQL = "psql -U postgres -h /run/postgresql -Atc";
+/** The user NATS and Mosquitto require; Postgres and FerretDB use "postgres". */
+export const SERVICE_USER = "kp";
 
 // Each command gets the password as $1; success is exit 0 with `ready` in stdout.
 const COMMANDS: Record<SandboxService, { start: string; stop: string; ready: string }> = {
@@ -60,7 +62,9 @@ const COMMANDS: Record<SandboxService, { start: string; stop: string; ready: str
       "sudo chown user /run/postgresql " + PG_DATA,
       `{ [ -f ${PG_DATA}/PG_VERSION ] || { printf '%s\\n' "$1" > /tmp/kp-pgpass && ` +
         `initdb -D ${PG_DATA} -U postgres --auth-local=trust --auth-host=scram-sha-256 --pwfile=/tmp/kp-pgpass -E UTF8 >/dev/null && ` +
-        `rm -f /tmp/kp-pgpass && echo 'host all all 0.0.0.0/0 scram-sha-256' >> ${PG_DATA}/pg_hba.conf; }; }`,
+        `rm -f /tmp/kp-pgpass && echo 'host all all 0.0.0.0/0 scram-sha-256' >> ${PG_DATA}/pg_hba.conf && ` +
+        // TimescaleDB must be preloaded; telemetry is off because the machine has no internet of its own.
+        `printf "shared_preload_libraries = 'timescaledb'\\ntimescaledb.telemetry_level = off\\n" >> ${PG_DATA}/postgresql.conf; }; }`,
       `pg_ctl -D ${PG_DATA} -o "-c listen_addresses='*'" -l /tmp/kp-postgres.log -w start >/dev/null`,
       `${PSQL} 'select 42'`,
     ].join(" && "),
@@ -76,6 +80,45 @@ const COMMANDS: Record<SandboxService, { start: string; stop: string; ready: str
       "for i in $(seq 1 60); do nc -z 127.0.0.1 27017 && echo ready && exit 0; sleep 0.5; done; tail -5 /tmp/kp-ferretdb.log; exit 1",
     ].join(" && "),
     stop: "pkill -x ferretdb; for i in $(seq 1 20); do nc -z 127.0.0.1 27017 || { echo down; exit 0; }; sleep 0.25; done; exit 1",
+    ready: "ready",
+  },
+  nats: {
+    start: [
+      `(nohup nats-server -a 0.0.0.0 -p 4222 --user ${SERVICE_USER} --pass "$1" >/tmp/kp-nats.log 2>&1 &)`,
+      "for i in $(seq 1 40); do nc -z 127.0.0.1 4222 && echo ready && exit 0; sleep 0.25; done; tail -5 /tmp/kp-nats.log; exit 1",
+    ].join(" && "),
+    stop: "pkill -x nats-server; for i in $(seq 1 20); do nc -z 127.0.0.1 4222 || { echo down; exit 0; }; sleep 0.25; done; exit 1",
+    ready: "ready",
+  },
+  mqtt: {
+    start: [
+      "printf 'listener 1883 0.0.0.0\\nallow_anonymous false\\npassword_file /tmp/kp-mosquitto.passwd\\n' > /tmp/kp-mosquitto.conf",
+      "rm -f /tmp/kp-mosquitto.passwd && touch /tmp/kp-mosquitto.passwd && chmod 600 /tmp/kp-mosquitto.passwd",
+      `mosquitto_passwd -b /tmp/kp-mosquitto.passwd ${SERVICE_USER} "$1"`,
+      "mosquitto -c /tmp/kp-mosquitto.conf -d",
+      "for i in $(seq 1 40); do nc -z 127.0.0.1 1883 && echo ready && exit 0; sleep 0.25; done; exit 1",
+    ].join(" && "),
+    stop: "pkill -x mosquitto; for i in $(seq 1 20); do nc -z 127.0.0.1 1883 || { echo down; exit 0; }; sleep 0.25; done; exit 1",
+    ready: "ready",
+  },
+  // Manticore has no login of its own, so it listens on loopback only and nginx puts basic auth in front of
+  // its HTTP API on the public port. The MySQL protocol port is not exposed for the same reason.
+  search: {
+    start: [
+      "mkdir -p /tmp/kp-manticore/data /tmp/kp-nginx/logs",
+      "printf 'searchd {\\n  listen = 127.0.0.1:19308:http\\n  log = /tmp/kp-manticore/searchd.log\\n  query_log = /tmp/kp-manticore/query.log\\n  pid_file = /tmp/kp-manticore/searchd.pid\\n  data_dir = /tmp/kp-manticore/data\\n}\\n' > /tmp/kp-manticore/manticore.conf",
+      "searchd -c /tmp/kp-manticore/manticore.conf >/tmp/kp-manticore/start.log 2>&1",
+      `printf '${SERVICE_USER}:{PLAIN}%s\\n' "$1" > /tmp/kp-nginx/htpasswd`,
+      "chmod 600 /tmp/kp-nginx/htpasswd",
+      "printf 'pid /tmp/kp-nginx/nginx.pid;\\nerror_log /tmp/kp-nginx/logs/error.log;\\nevents {}\\nhttp {\\n  access_log off;\\n  client_body_temp_path /tmp/kp-nginx/body;\\n  proxy_temp_path /tmp/kp-nginx/proxy;\\n  fastcgi_temp_path /tmp/kp-nginx/fastcgi;\\n  uwsgi_temp_path /tmp/kp-nginx/uwsgi;\\n  scgi_temp_path /tmp/kp-nginx/scgi;\\n  server {\\n    listen 9308;\\n    location / {\\n      auth_basic \"manticore\";\\n      auth_basic_user_file /tmp/kp-nginx/htpasswd;\\n      proxy_pass http://127.0.0.1:19308;\\n    }\\n  }\\n}\\n' > /tmp/kp-nginx/nginx.conf",
+      "nginx -p /tmp/kp-nginx -c /tmp/kp-nginx/nginx.conf -e /tmp/kp-nginx/logs/error.log",
+      "for i in $(seq 1 80); do nc -z 127.0.0.1 19308 && nc -z 127.0.0.1 9308 && echo ready && exit 0; sleep 0.25; done; tail -5 /tmp/kp-manticore/start.log; exit 1",
+    ].join(" && "),
+    stop: [
+      "nginx -p /tmp/kp-nginx -c /tmp/kp-nginx/nginx.conf -s stop 2>/dev/null",
+      "searchd -c /tmp/kp-manticore/manticore.conf --stopwait >/dev/null 2>&1",
+      "for i in $(seq 1 20); do nc -z 127.0.0.1 9308 || nc -z 127.0.0.1 19308 || { echo down; exit 0; }; sleep 0.25; done; exit 1",
+    ].join("; "),
     ready: "ready",
   },
 };
