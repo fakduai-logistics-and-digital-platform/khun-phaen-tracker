@@ -17,6 +17,7 @@ import {
   TeamToolbar,
   type GroupBy,
   type LayoutMode,
+  type SortKey,
   type StatusFilter,
 } from "@/components/team/team-toolbar";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,10 @@ function isUnassigned(group: TeamGroup) {
   return group.kind === "person" && !group.assignee;
 }
 
+function groupName(group: TeamGroup) {
+  return group.kind === "workspace" ? group.workspace.name : (group.assignee?.name ?? "");
+}
+
 function Figure({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col gap-1">
@@ -48,13 +53,14 @@ function Figure({ label, value }: { label: string; value: number }) {
 }
 
 export default function TeamActivityPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { workspaces, tasks, completed, truncated, currentSprints, failed, loading, error, refresh } = useTeamActivity();
   const [groupBy, setGroupBy] = useState<GroupBy>("person");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("doing");
   const [workspaceFilter, setWorkspaceFilter] = useState(ALL_WORKSPACES);
   const [query, setQuery] = useState("");
   const [createdRange, setCreatedRange] = useState<CreatedRange>("all");
+  const [sortBy, setSortBy] = useState<SortKey>("tasks_desc");
   const [layout, setLayout] = useState<LayoutMode>("grid");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -92,18 +98,33 @@ export default function TeamActivityPage() {
     return groups
       .filter((group) => {
         if (!q) return true;
-        const name = group.kind === "workspace" ? group.workspace.name : group.assignee?.name;
-        return !!name && name.toLowerCase().includes(q);
+        return !isUnassigned(group) && groupName(group).toLowerCase().includes(q);
       })
       .map((group) => ({ group, tasks: group.tasks.filter((task) => statuses.includes(task.status)).sort(compareTasks) }))
       .filter((row) => row.tasks.length > 0 || !isUnassigned(row.group))
-      .sort(
-        (a, b) =>
-          Number(isUnassigned(a.group)) - Number(isUnassigned(b.group)) ||
-          b.tasks.length - a.tasks.length ||
-          (completedCounts.get(b.group.key)?.count ?? 0) - (completedCounts.get(a.group.key)?.count ?? 0),
-      );
-  }, [scope, completedCounts, workspaces, groupBy, statusFilter, workspaceFilter, query]);
+      .sort((a, b) => {
+        if (isUnassigned(a.group) !== isUnassigned(b.group)) return isUnassigned(a.group) ? 1 : -1;
+        const done = (row: typeof a) => completedCounts.get(row.group.key)?.count ?? 0;
+        const name = (row: typeof a) => groupName(row.group);
+        const byTasks = a.tasks.length - b.tasks.length;
+        const byDone = done(a) - done(b);
+        const byName = name(a).localeCompare(name(b), locale);
+        switch (sortBy) {
+          case "tasks_asc":
+            return byTasks || byDone || byName;
+          case "completed_desc":
+            return -byDone || -byTasks || byName;
+          case "completed_asc":
+            return byDone || byTasks || byName;
+          case "name_asc":
+            return byName;
+          case "name_desc":
+            return -byName;
+          default:
+            return -byTasks || -byDone || byName;
+        }
+      });
+  }, [scope, completedCounts, workspaces, groupBy, statusFilter, workspaceFilter, query, sortBy, locale]);
 
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -159,6 +180,7 @@ export default function TeamActivityPage() {
           workspaceFilter={workspaceFilter}
           query={query}
           createdRange={createdRange}
+          sortBy={sortBy}
           layout={layout}
           workspaces={workspaces}
           onGroupByChange={resetPage(setGroupBy)}
@@ -166,6 +188,7 @@ export default function TeamActivityPage() {
           onWorkspaceFilterChange={resetPage(setWorkspaceFilter)}
           onQueryChange={resetPage(setQuery)}
           onCreatedRangeChange={resetPage(setCreatedRange)}
+          onSortChange={resetPage(setSortBy)}
           onLayoutChange={setLayout}
         />
 

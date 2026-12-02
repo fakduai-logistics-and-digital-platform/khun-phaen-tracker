@@ -1,6 +1,14 @@
 "use client";
 
-import { LayoutGrid, List, Search } from "lucide-react";
+import { ArrowUpDown, LayoutGrid, List, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,6 +23,9 @@ export type LayoutMode = "grid" | "list";
 
 export const ALL_WORKSPACES = "all";
 
+export const SORT_KEYS = ["tasks_desc", "tasks_asc", "completed_desc", "completed_asc", "name_asc", "name_desc"] as const;
+export type SortKey = (typeof SORT_KEYS)[number];
+
 export const STATUS_FILTERS: { value: StatusFilter; key: string; statuses: ActiveStatus[] }[] = [
   { value: "doing", key: "team__filter_doing", statuses: ["in-progress"] },
   { value: "testing", key: "team__filter_testing", statuses: ["in-test"] },
@@ -28,6 +39,7 @@ export function TeamToolbar({
   workspaceFilter,
   query,
   createdRange,
+  sortBy,
   layout,
   workspaces,
   onGroupByChange,
@@ -35,6 +47,7 @@ export function TeamToolbar({
   onWorkspaceFilterChange,
   onQueryChange,
   onCreatedRangeChange,
+  onSortChange,
   onLayoutChange,
 }: {
   groupBy: GroupBy;
@@ -42,6 +55,7 @@ export function TeamToolbar({
   workspaceFilter: string;
   query: string;
   createdRange: CreatedRange;
+  sortBy: SortKey;
   layout: LayoutMode;
   workspaces: Workspace[];
   onGroupByChange: (value: GroupBy) => void;
@@ -49,6 +63,7 @@ export function TeamToolbar({
   onWorkspaceFilterChange: (value: string) => void;
   onQueryChange: (value: string) => void;
   onCreatedRangeChange: (value: CreatedRange) => void;
+  onSortChange: (value: SortKey) => void;
   onLayoutChange: (value: LayoutMode) => void;
 }) {
   const { t } = useI18n();
@@ -114,6 +129,23 @@ export function TeamToolbar({
             ))}
           </SelectContent>
         </Select>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="w-fit gap-2" aria-label={t("team__sort_aria")}>
+              <ArrowUpDown size={14} className="text-muted-foreground" />
+              {t(`team__sort_${sortBy}`)}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuRadioGroup value={sortBy} onValueChange={(v) => onSortChange(v as SortKey)}>
+              {SORT_KEYS.map((key) => (
+                <DropdownMenuRadioItem key={key} value={key}>
+                  {t(`team__sort_${key}`)}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <div className="flex w-fit overflow-hidden rounded-lg border" role="group">
           {layouts.map(({ mode, icon: Icon, label }) => (
             <button

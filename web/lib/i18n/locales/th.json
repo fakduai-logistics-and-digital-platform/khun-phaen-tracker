@@ -2279,5 +2279,12 @@
   "team__range_7d": "สร้างใน 7 วันล่าสุด",
   "team__range_30d": "สร้างใน 30 วันล่าสุด",
   "team__scope_note": "นับเฉพาะงานใน sprint ปัจจุบันของแต่ละเวิร์กสเปซ (ถ้าไม่มี sprint นับทุกงาน) ไม่นับงานที่ archive แล้ว",
-  "team__sprint_label": "Sprint: {name}"
+  "team__sprint_label": "Sprint: {name}",
+  "team__sort_aria": "เรียงลำดับ",
+  "team__sort_tasks_desc": "งานมากไปน้อย",
+  "team__sort_tasks_asc": "งานน้อยไปมาก",
+  "team__sort_completed_desc": "สำเร็จมากไปน้อย",
+  "team__sort_completed_asc": "สำเร็จน้อยไปมาก",
+  "team__sort_name_asc": "ชื่อ ก–ฮ / A–Z",
+  "team__sort_name_desc": "ชื่อ ฮ–ก / Z–A"
 }

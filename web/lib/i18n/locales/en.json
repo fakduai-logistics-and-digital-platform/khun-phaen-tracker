@@ -2241,5 +2241,12 @@
   "team__range_7d": "Created in last 7 days",
   "team__range_30d": "Created in last 30 days",
   "team__scope_note": "Counts only each workspace's current sprint (or all tasks if it has no sprint). Archived tasks are not counted",
-  "team__sprint_label": "Sprint: {name}"
+  "team__sprint_label": "Sprint: {name}",
+  "team__sort_aria": "Sort",
+  "team__sort_tasks_desc": "Most tasks first",
+  "team__sort_tasks_asc": "Fewest tasks first",
+  "team__sort_completed_desc": "Most completed first",
+  "team__sort_completed_asc": "Least completed first",
+  "team__sort_name_asc": "Name A–Z",
+  "team__sort_name_desc": "Name Z–A"
 }
