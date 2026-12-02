@@ -2267,7 +2267,7 @@
   "team__task_pages": "หน้างานของ {name}",
   "team__stats_completed": "ทำสำเร็จแล้ว",
   "team__completed": "สำเร็จแล้ว",
-  "team__completed_hint": "งานที่สถานะ Done หรือ Tested รวมงานใน sprint ที่เก็บถาวรแล้ว",
+  "team__completed_hint": "งานที่สถานะ Done หรือ Tested ใน sprint ปัจจุบันของแต่ละเวิร์กสเปซ",
   "team__truncated": "นับเฉพาะ 1000 งานล่าสุดของ: {names}",
   "team__no_tasks_in_filter": "ไม่มีงานในสถานะนี้",
   "team__no_open_tasks": "ไม่มีงานค้าง",
@@ -2277,5 +2277,7 @@
   "team__range_yesterday": "สร้างเมื่อวาน",
   "team__range_3d": "สร้างใน 3 วันล่าสุด",
   "team__range_7d": "สร้างใน 7 วันล่าสุด",
-  "team__range_30d": "สร้างใน 30 วันล่าสุด"
+  "team__range_30d": "สร้างใน 30 วันล่าสุด",
+  "team__scope_note": "นับเฉพาะงานใน sprint ปัจจุบันของแต่ละเวิร์กสเปซ (ถ้าไม่มี sprint นับทุกงาน) ไม่นับงานที่ archive แล้ว",
+  "team__sprint_label": "Sprint: {name}"
 }

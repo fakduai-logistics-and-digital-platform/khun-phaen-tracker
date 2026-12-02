@@ -49,7 +49,7 @@ function Figure({ label, value }: { label: string; value: number }) {
 
 export default function TeamActivityPage() {
   const { t } = useI18n();
-  const { workspaces, tasks, completed, truncated, failed, loading, error, refresh } = useTeamActivity();
+  const { workspaces, tasks, completed, truncated, currentSprints, failed, loading, error, refresh } = useTeamActivity();
   const [groupBy, setGroupBy] = useState<GroupBy>("person");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("doing");
   const [workspaceFilter, setWorkspaceFilter] = useState(ALL_WORKSPACES);
@@ -137,6 +137,7 @@ export default function TeamActivityPage() {
             <div className="min-w-0">
               <h1 className="text-2xl font-semibold">{t("team__title")}</h1>
               <p className="mt-1 text-sm text-muted-foreground">{t("team__subtitle")}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("team__scope_note")}</p>
             </div>
             <Button variant="outline" onClick={() => void refresh()} disabled={loading} className="gap-2 self-start">
               <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} />
@@ -206,6 +207,7 @@ export default function TeamActivityPage() {
                   tasks={groupTasks}
                   showStatus={statusFilter === "all" || statusFilter === "upcoming"}
                   wide={layout === "list"}
+                  sprintName={group.kind === "workspace" ? currentSprints[group.workspace.id] : undefined}
                   completed={isUnassigned(group) ? undefined : completedCounts.get(group.key)}
                 />
               ))}

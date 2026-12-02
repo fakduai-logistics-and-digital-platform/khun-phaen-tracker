@@ -9,7 +9,7 @@ import type { Workspace } from "@/lib/workspace";
 export const ACTIVE_STATUSES = ["in-progress", "in-test", "todo", "pending"] as const;
 export type ActiveStatus = (typeof ACTIVE_STATUSES)[number];
 
-/** One request per workspace for open and completed tasks alike; the API caps `limit` at 1000. */
+/** Tasks per workspace request, before the current-sprint filter; the API caps `limit` at 1000. */
 const TASKS_PER_WORKSPACE = "1000";
 
 export type TeamTask = {
@@ -91,7 +91,7 @@ export function groupByWorkspace(tasks: TeamTask[], workspaces: Workspace[]): Te
     .sort((a, b) => b.tasks.length - a.tasks.length);
 }
 
-/** Completed work for a person or workspace: who finished what, archived sprints included. */
+/** Completed work for a person or workspace, from the same scope as the open tasks. */
 export type CompletedTask = { workspace: Workspace; assignees: Assignee[]; createdAt: string };
 
 const COMPLETED_STATUSES: Task["status"][] = ["done", "tested"];
@@ -114,24 +114,41 @@ export function countCompleted(completed: CompletedTask[], by: TeamGroup["kind"]
   return summaries;
 }
 
+type SprintDoc = { id?: string; _id?: string; name?: string; status?: string };
+
+/** The workspace's active sprint, the one the app treats as current, or null when it has none. */
+async function loadCurrentSprint(ws: Workspace) {
+  const res = await api.data.sprints.list(ws.id);
+  if (!res.ok) throw new Error(`sprints ${ws.id}: ${res.status}`);
+  const data = await res.json();
+  const active = ((data.sprints || []) as SprintDoc[]).find((sprint) => sprint.status === "active");
+  const id = active?.id ?? active?._id;
+  return id ? { id: String(id), name: active?.name || "" } : null;
+}
+
+/** Non-archived tasks only; in a workspace with a current sprint, only that sprint's tasks count. */
 async function loadWorkspaceTasks(ws: Workspace) {
-  const res = await api.data.tasks.list(ws.id, {
-    status: "all",
-    sort_by: "updated_at",
-    sort_order: "desc",
-    limit: TASKS_PER_WORKSPACE,
-  });
+  const [res, sprint] = await Promise.all([
+    api.data.tasks.list(ws.id, {
+      status: "active",
+      sort_by: "updated_at",
+      sort_order: "desc",
+      limit: TASKS_PER_WORKSPACE,
+    }),
+    loadCurrentSprint(ws),
+  ]);
   if (!res.ok) throw new Error(`tasks ${ws.id}: ${res.status}`);
   const data = await res.json();
   const docs = (Array.isArray(data.tasks) ? data.tasks : []) as (Partial<Task> & { assignees?: Assignee[] })[];
   const open: TeamTask[] = [];
   const completed: CompletedTask[] = [];
   for (const doc of docs) {
-    if (!doc.id) continue;
+    if (!doc.id || doc.is_archived) continue;
+    if (sprint && String(doc.sprint_id ?? "") !== sprint.id) continue;
     const assignees = (doc.assignees ?? []).filter((a) => a && a.name);
     if (COMPLETED_STATUSES.includes(doc.status as Task["status"])) {
       completed.push({ workspace: ws, assignees, createdAt: doc.created_at || "" });
-    } else if (isActiveStatus(doc.status) && !doc.is_archived) {
+    } else if (isActiveStatus(doc.status)) {
       open.push({
         id: String(doc.id),
         title: doc.title || "",
@@ -145,7 +162,7 @@ async function loadWorkspaceTasks(ws: Workspace) {
       });
     }
   }
-  return { open, completed, total: typeof data.total === "number" ? data.total : docs.length };
+  return { open, completed, sprint, total: typeof data.total === "number" ? data.total : docs.length };
 }
 
 /** Open tasks in every workspace the signed-in user owns. */
@@ -155,6 +172,7 @@ export function useTeamActivity() {
   const [tasks, setTasks] = useState<TeamTask[]>([]);
   const [completed, setCompleted] = useState<CompletedTask[]>([]);
   const [truncated, setTruncated] = useState<Workspace[]>([]);
+  const [currentSprints, setCurrentSprints] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState<Workspace[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -178,6 +196,9 @@ export function useTeamActivity() {
       const loaded = results.flatMap((r, i) => (r.status === "fulfilled" ? [{ ws: owned[i], ...r.value }] : []));
       setTasks(loaded.flatMap((r) => r.open));
       setCompleted(loaded.flatMap((r) => r.completed));
+      setCurrentSprints(
+        Object.fromEntries(loaded.flatMap((r) => (r.sprint ? [[r.ws.id, r.sprint.name]] : []))),
+      );
       setTruncated(loaded.filter((r) => r.total > Number(TASKS_PER_WORKSPACE)).map((r) => r.ws));
     } catch {
       setError("Network error fetching workspaces");
@@ -190,5 +211,5 @@ export function useTeamActivity() {
     if (!authLoading && user) void refresh();
   }, [authLoading, user, refresh]);
 
-  return { workspaces, tasks, completed, truncated, failed, loading: loading || authLoading, error, refresh };
+  return { workspaces, tasks, completed, truncated, currentSprints, failed, loading: loading || authLoading, error, refresh };
 }

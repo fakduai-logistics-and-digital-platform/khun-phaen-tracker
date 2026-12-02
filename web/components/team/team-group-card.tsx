@@ -171,6 +171,7 @@ export function TeamGroupCard({
   showStatus,
   wide,
   completed,
+  sprintName,
 }: {
   group: TeamGroup;
   /** The group's tasks that pass the current filters, already sorted. */
@@ -180,6 +181,8 @@ export function TeamGroupCard({
   wide: boolean;
   /** Done or tested tasks for this person or workspace; left out for the unassigned group. */
   completed?: CompletedSummary;
+  /** Workspace view: the current sprint the counts come from, when the workspace has one. */
+  sprintName?: string;
 }) {
   const { t } = useI18n();
   const relative = useRelativeTime();
@@ -192,9 +195,14 @@ export function TeamGroupCard({
   const title = group.kind === "workspace" ? group.workspace.name : (group.assignee?.name ?? t("team__unassigned"));
   const subtitle =
     group.kind === "workspace"
-      ? t("team__people_count", {
-          count: new Set(group.tasks.flatMap((task) => task.assignees.map((a) => a.user_id || a.name))).size,
-        })
+      ? [
+          sprintName && t("team__sprint_label", { name: sprintName }),
+          t("team__people_count", {
+            count: new Set(group.tasks.flatMap((task) => task.assignees.map((a) => a.user_id || a.name))).size,
+          }),
+        ]
+          .filter(Boolean)
+          .join(" · ")
       : t("team__in_workspaces", {
           count: new Set([...group.tasks.map((task) => task.workspace.id), ...(completed?.workspaceIds ?? [])]).size,
         });

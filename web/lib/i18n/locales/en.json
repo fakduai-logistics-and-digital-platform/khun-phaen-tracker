@@ -2229,7 +2229,7 @@
   "team__task_pages": "Task pages for {name}",
   "team__stats_completed": "Completed",
   "team__completed": "Completed",
-  "team__completed_hint": "Tasks marked done or tested, archived sprints included",
+  "team__completed_hint": "Tasks marked done or tested, from each workspace's current sprint",
   "team__truncated": "Only the latest 1000 tasks were counted for: {names}",
   "team__no_tasks_in_filter": "No tasks with this status",
   "team__no_open_tasks": "No open tasks",
@@ -2239,5 +2239,7 @@
   "team__range_yesterday": "Created yesterday",
   "team__range_3d": "Created in last 3 days",
   "team__range_7d": "Created in last 7 days",
-  "team__range_30d": "Created in last 30 days"
+  "team__range_30d": "Created in last 30 days",
+  "team__scope_note": "Counts only each workspace's current sprint (or all tasks if it has no sprint). Archived tasks are not counted",
+  "team__sprint_label": "Sprint: {name}"
 }
