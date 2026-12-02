@@ -230,6 +230,7 @@ function docToAssignee(doc: any): Assignee {
     discord_id: doc.discord_id || undefined,
     user_id: doc.user_id || undefined,
     email: doc.email || undefined,
+    workspace_role: doc.workspace_role === "manager" ? "manager" : null,
     created_at: doc.created_at || "",
   };
 }
