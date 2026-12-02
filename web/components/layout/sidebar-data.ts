@@ -10,6 +10,7 @@ import {
   Target,
   UserCog,
   Users,
+  UsersRound,
 } from "lucide-react";
 import { MY_TASKS_WORKSPACE_ID } from "@/lib/workspace";
 import { workspacePath } from "@/lib/routes";
@@ -28,6 +29,7 @@ export function buildNavGroups({ workspaceId, isAdmin }: NavContext): NavGroup[]
       items: [
         { titleKey: "sidebar__dashboard", url: "/dashboard", icon: LayoutDashboard },
         { titleKey: "sidebar__focus_hub", url: workspacePath(MY_TASKS_WORKSPACE_ID), icon: Target },
+        { titleKey: "sidebar__team_activity", url: "/team", icon: UsersRound },
       ],
     },
   ];

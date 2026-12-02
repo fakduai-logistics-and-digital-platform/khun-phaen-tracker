@@ -1,0 +1,177 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/lib/api/apis";
+import { useAuth } from "@/lib/auth/auth-provider";
+import type { Assignee, Task } from "@/lib/types";
+import type { Workspace } from "@/lib/workspace";
+
+export const ACTIVE_STATUSES = ["in-progress", "in-test", "todo", "pending"] as const;
+export type ActiveStatus = (typeof ACTIVE_STATUSES)[number];
+
+/** One request per workspace for open and completed tasks alike; the API caps `limit` at 1000. */
+const TASKS_PER_WORKSPACE = "1000";
+
+export type TeamTask = {
+  id: string;
+  title: string;
+  taskNumber?: number;
+  status: ActiveStatus;
+  dueDate?: string;
+  updatedAt: string;
+  workspace: Workspace;
+  assignees: Assignee[];
+};
+
+export type TeamGroup =
+  | { kind: "person"; key: string; assignee: Assignee | null; tasks: TeamTask[] }
+  | { kind: "workspace"; key: string; workspace: Workspace; tasks: TeamTask[] };
+
+const STATUS_ORDER: Record<ActiveStatus, number> = { "in-progress": 0, "in-test": 1, todo: 2, pending: 3 };
+
+function isActiveStatus(status: unknown): status is ActiveStatus {
+  return ACTIVE_STATUSES.includes(status as ActiveStatus);
+}
+
+/** Open work first, then the most recently touched. */
+export function compareTasks(a: TeamTask, b: TeamTask) {
+  return STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.updatedAt.localeCompare(a.updatedAt);
+}
+
+/** The same person has one assignee record per workspace; the linked account id ties them together. */
+function personKey(assignee: Assignee) {
+  return assignee.user_id ? `user:${assignee.user_id}` : `name:${assignee.name.trim().toLowerCase()}`;
+}
+
+/** People with open work, plus people who only have completed work so idle teammates still show up. */
+export function groupByPerson(tasks: TeamTask[], completed: CompletedTask[] = []): TeamGroup[] {
+  const groups = new Map<string, Extract<TeamGroup, { kind: "person" }>>();
+  const unassigned: TeamGroup = { kind: "person", key: "unassigned", assignee: null, tasks: [] };
+  for (const task of tasks) {
+    if (task.assignees.length === 0) unassigned.tasks.push(task);
+    for (const assignee of task.assignees) {
+      const key = personKey(assignee);
+      const group = groups.get(key) ?? { kind: "person", key, assignee, tasks: [] };
+      group.tasks.push(task);
+      groups.set(key, group);
+    }
+  }
+  for (const assignee of completed.flatMap((task) => task.assignees)) {
+    const key = personKey(assignee);
+    if (!groups.has(key)) groups.set(key, { kind: "person", key, assignee, tasks: [] });
+  }
+  const list: TeamGroup[] = [...groups.values()].sort((a, b) => b.tasks.length - a.tasks.length);
+  return unassigned.tasks.length > 0 ? [...list, unassigned] : list;
+}
+
+export function groupByWorkspace(tasks: TeamTask[], workspaces: Workspace[]): TeamGroup[] {
+  return workspaces
+    .map((workspace): TeamGroup => ({
+      kind: "workspace",
+      key: workspace.id,
+      workspace,
+      tasks: tasks.filter((task) => task.workspace.id === workspace.id),
+    }))
+    .sort((a, b) => b.tasks.length - a.tasks.length);
+}
+
+/** Completed work for a person or workspace: who finished what, archived sprints included. */
+export type CompletedTask = { workspace: Workspace; assignees: Assignee[] };
+
+const COMPLETED_STATUSES: Task["status"][] = ["done", "tested"];
+
+export type CompletedSummary = { count: number; workspaceIds: Set<string> };
+
+/** Completed tasks per group key, matching the keys from `groupByPerson` / `groupByWorkspace`. */
+export function countCompleted(completed: CompletedTask[], by: TeamGroup["kind"]) {
+  const summaries = new Map<string, CompletedSummary>();
+  const add = (key: string, workspaceId: string) => {
+    const summary = summaries.get(key) ?? { count: 0, workspaceIds: new Set<string>() };
+    summary.count += 1;
+    summary.workspaceIds.add(workspaceId);
+    summaries.set(key, summary);
+  };
+  for (const task of completed) {
+    if (by === "workspace") add(task.workspace.id, task.workspace.id);
+    else for (const key of new Set(task.assignees.map(personKey))) add(key, task.workspace.id);
+  }
+  return summaries;
+}
+
+async function loadWorkspaceTasks(ws: Workspace) {
+  const res = await api.data.tasks.list(ws.id, {
+    status: "all",
+    sort_by: "updated_at",
+    sort_order: "desc",
+    limit: TASKS_PER_WORKSPACE,
+  });
+  if (!res.ok) throw new Error(`tasks ${ws.id}: ${res.status}`);
+  const data = await res.json();
+  const docs = (Array.isArray(data.tasks) ? data.tasks : []) as (Partial<Task> & { assignees?: Assignee[] })[];
+  const open: TeamTask[] = [];
+  const completed: CompletedTask[] = [];
+  for (const doc of docs) {
+    if (!doc.id) continue;
+    const assignees = (doc.assignees ?? []).filter((a) => a && a.name);
+    if (COMPLETED_STATUSES.includes(doc.status as Task["status"])) {
+      completed.push({ workspace: ws, assignees });
+    } else if (isActiveStatus(doc.status) && !doc.is_archived) {
+      open.push({
+        id: String(doc.id),
+        title: doc.title || "",
+        taskNumber: typeof doc.task_number === "number" ? doc.task_number : undefined,
+        status: doc.status,
+        dueDate: doc.due_date || undefined,
+        updatedAt: doc.updated_at || "",
+        workspace: ws,
+        assignees,
+      });
+    }
+  }
+  return { open, completed, total: typeof data.total === "number" ? data.total : docs.length };
+}
+
+/** Open tasks in every workspace the signed-in user owns. */
+export function useTeamActivity() {
+  const { user, loading: authLoading } = useAuth();
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [tasks, setTasks] = useState<TeamTask[]>([]);
+  const [completed, setCompleted] = useState<CompletedTask[]>([]);
+  const [truncated, setTruncated] = useState<Workspace[]>([]);
+  const [failed, setFailed] = useState<Workspace[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const refresh = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    setError("");
+    try {
+      const res = await api.workspaces.getList();
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Failed to load workspaces");
+        return;
+      }
+      const owned = ((data.workspaces || []) as Workspace[]).filter((ws) => ws.owner_id === user.id);
+      setWorkspaces(owned);
+
+      const results = await Promise.allSettled(owned.map(loadWorkspaceTasks));
+      setFailed(owned.filter((_, i) => results[i].status === "rejected"));
+      const loaded = results.flatMap((r, i) => (r.status === "fulfilled" ? [{ ws: owned[i], ...r.value }] : []));
+      setTasks(loaded.flatMap((r) => r.open));
+      setCompleted(loaded.flatMap((r) => r.completed));
+      setTruncated(loaded.filter((r) => r.total > Number(TASKS_PER_WORKSPACE)).map((r) => r.ws));
+    } catch {
+      setError("Network error fetching workspaces");
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!authLoading && user) void refresh();
+  }, [authLoading, user, refresh]);
+
+  return { workspaces, tasks, completed, truncated, failed, loading: loading || authLoading, error, refresh };
+}
