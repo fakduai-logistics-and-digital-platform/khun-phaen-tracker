@@ -35,7 +35,7 @@ pub fn fields(kind: &str) -> Option<&'static [&'static str]> {
     match kind {
         "tasks" => Some(TASK_FIELDS),
         "projects" => Some(&["name", "short_name", "repo_url"]),
-        "assignees" => Some(&["name", "color", "discord_id", "user_id"]),
+        "assignees" => Some(&["name", "color", "discord_id", "user_id", "workspace_role"]),
         "assignee-groups" => Some(&["name", "assignee_ids"]),
         "sprints" => Some(&[
             "name",
@@ -81,6 +81,37 @@ pub async fn get(env: &Env, workspace: &str, kind: &str, id: &str) -> Result<Opt
     .await?;
     row.map(|r| serde_json::from_str(&r.payload).map_err(Into::into))
         .transpose()
+}
+fn is_manager(assignee: &Value) -> bool {
+    assignee["workspace_role"].as_str() == Some("manager")
+}
+/// The co-manager role grants management rights, so only the owner or an admin may set it, move it to
+/// another user by relinking, or put it on an assignee with no linked user. Relinking otherwise drops it.
+fn check_role(
+    w: &workspaces::Workspace,
+    user: &User,
+    before: &Value,
+    input: &mut Value,
+    value: &mut Value,
+) -> Option<&'static str> {
+    if let Some(role) = input.get("workspace_role") {
+        if !(role.is_null() || role.as_str() == Some("manager")) {
+            return Some("Invalid workspace role");
+        }
+    }
+    let role_changed = is_manager(value) != is_manager(before);
+    let relinked = http::text(value, "user_id") != http::text(before, "user_id");
+    if (role_changed || (relinked && is_manager(before))) && !w.assigns_roles(user) {
+        return Some("Only the workspace owner or an admin may change co-managers");
+    }
+    if is_manager(value)
+        && (http::text(value, "user_id").is_empty()
+            || (relinked && input.get("workspace_role").is_none()))
+    {
+        input["workspace_role"] = Value::Null;
+        value["workspace_role"] = Value::Null;
+    }
+    None
 }
 pub async fn handle(req: &mut Request, env: &Env, user: &User, parts: &[&str]) -> Result<Response> {
     let Some(w) = workspaces::access(env, user, parts[2]).await? else {
@@ -142,6 +173,9 @@ pub async fn handle(req: &mut Request, env: &Env, user: &User, parts: &[&str]) -
                 "Only the owner or an admin may remove linked workspace members",
             );
         }
+        if kind == "assignees" && is_manager(&old) && !w.assigns_roles(user) {
+            return http::error(403, "Only the owner or an admin may remove a co-manager");
+        }
         crate::cascades::delete(env, &w.id, kind, id, &old).await?;
         realtime::publish(env, &w.id, entity(kind), "delete", id, Value::Null).await;
         return http::ok(json!({"success":true}));
@@ -149,7 +183,7 @@ pub async fn handle(req: &mut Request, env: &Env, user: &User, parts: &[&str]) -
     if !matches!(method, Method::Post | Method::Put | Method::Patch) {
         return http::error(405, "Method not allowed");
     }
-    let input = http::body(req).await?;
+    let mut input = http::body(req).await?;
     let creating = method == Method::Post && item.is_none();
     if method == Method::Post && !creating {
         return http::error(404, "Not found");
@@ -239,6 +273,9 @@ pub async fn handle(req: &mut Request, env: &Env, user: &User, parts: &[&str]) -
         );
     }
     if kind == "assignees" {
+        if let Some(error) = check_role(&w, user, &before, &mut input, &mut value) {
+            return http::error(403, error);
+        }
         if let Some(linked) = value["user_id"].as_str().filter(|s| !s.is_empty()) {
             let found: Option<Count> = db::first(
                 &db,
@@ -393,5 +430,128 @@ mod tests {
             clean("tasks", &json!({"sprint_id":null})),
             json!({"sprint_id":null})
         );
+    }
+    fn workspace(manager: bool) -> workspaces::Workspace {
+        workspaces::Workspace {
+            id: "w".into(),
+            owner_id: "owner".into(),
+            room_code: "r".into(),
+            name: "W".into(),
+            short_name: None,
+            color: None,
+            icon: None,
+            notification_config: None,
+            created_at: String::new(),
+            is_manager: manager as i64,
+        }
+    }
+    fn user(id: &str) -> User {
+        User {
+            id: id.into(),
+            email: String::new(),
+            role: "user".into(),
+            is_active: 1,
+            password_hash: None,
+            profile: "{}".into(),
+            discord_id: None,
+            created_at: String::new(),
+        }
+    }
+    fn apply(
+        w: &workspaces::Workspace,
+        actor: &str,
+        before: Value,
+        input: Value,
+    ) -> Result<Value, &'static str> {
+        let mut input = input;
+        let mut value = before.clone();
+        for (k, v) in clean("assignees", &input).as_object().into_iter().flatten() {
+            value[k] = v.clone();
+        }
+        match check_role(w, &user(actor), &before, &mut input, &mut value) {
+            Some(error) => Err(error),
+            None => Ok(value),
+        }
+    }
+    #[test]
+    fn only_owner_grants_and_revokes_co_manager() {
+        let member = json!({"name":"A","user_id":"a"});
+        let promoted = apply(
+            &workspace(false),
+            "owner",
+            member.clone(),
+            json!({"workspace_role":"manager"}),
+        )
+        .unwrap();
+        assert!(workspace(true).managed_by(&user("a")) && is_manager(&promoted));
+        assert!(apply(
+            &workspace(true),
+            "m",
+            member,
+            json!({"workspace_role":"manager"})
+        )
+        .is_err());
+        assert!(apply(
+            &workspace(true),
+            "m",
+            promoted.clone(),
+            json!({"workspace_role":null})
+        )
+        .is_err());
+        assert!(!is_manager(
+            &apply(
+                &workspace(false),
+                "owner",
+                promoted,
+                json!({"workspace_role":null})
+            )
+            .unwrap()
+        ));
+    }
+    #[test]
+    fn co_manager_role_does_not_follow_a_relink() {
+        let promoted = json!({"name":"A","user_id":"a","workspace_role":"manager"});
+        assert!(apply(
+            &workspace(true),
+            "m",
+            promoted.clone(),
+            json!({"user_id":"b"})
+        )
+        .is_err());
+        assert!(!is_manager(
+            &apply(
+                &workspace(false),
+                "owner",
+                promoted.clone(),
+                json!({"user_id":"b"})
+            )
+            .unwrap()
+        ));
+        assert!(apply(
+            &workspace(true),
+            "m",
+            promoted,
+            json!({"name":"Renamed","user_id":"a"})
+        )
+        .is_ok());
+    }
+    #[test]
+    fn unknown_roles_and_unlinked_managers_are_rejected() {
+        assert!(apply(
+            &workspace(false),
+            "owner",
+            json!({"name":"A","user_id":"a"}),
+            json!({"workspace_role":"owner"})
+        )
+        .is_err());
+        assert!(!is_manager(
+            &apply(
+                &workspace(false),
+                "owner",
+                json!({"name":"A"}),
+                json!({"workspace_role":"manager"})
+            )
+            .unwrap()
+        ));
     }
 }

@@ -21,6 +21,7 @@ export function WorkerManager({
   workerStats = [],
   isLoading = false,
   isOwner = true,
+  canAssignRoles = false,
   workspaceId = "",
   onClose,
   onAdd,
@@ -32,10 +33,17 @@ export function WorkerManager({
   workerStats?: { id: string | number; taskCount: number }[];
   isLoading?: boolean;
   isOwner?: boolean;
+  canAssignRoles?: boolean;
   workspaceId?: string;
   onClose?: () => void;
   onAdd?: (data: { name: string; color: string; user_id?: string }) => void;
-  onUpdate?: (data: { id: string | number; name: string; color: string; user_id?: string }) => void;
+  onUpdate?: (data: {
+    id: string | number;
+    name: string;
+    color: string;
+    user_id?: string;
+    workspace_role?: Assignee["workspace_role"];
+  }) => void;
   onDelete?: (id: string | number) => void;
   onGroupsChanged?: () => void;
 }) {
@@ -98,6 +106,16 @@ export function WorkerManager({
     if (editingWorker) onUpdate?.({ id: editingWorker.id!, ...payload });
     else onAdd?.(payload);
     cancelEdit();
+  }
+
+  function toggleManager(worker: Assignee) {
+    onUpdate?.({
+      id: worker.id!,
+      name: worker.name,
+      color: worker.color || DEFAULT_WORKER_COLOR,
+      user_id: worker.user_id,
+      workspace_role: worker.workspace_role === "manager" ? null : "manager",
+    });
   }
 
   function handleDelete(id: string | number) {
@@ -177,6 +195,10 @@ export function WorkerManager({
                   </button>
                 </div>
 
+                {canAssignRoles && (
+                  <p className="mb-2 text-xs text-muted-foreground">{t("workerManager__manager_hint")}</p>
+                )}
+
                 {isLoading && (
                   <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
                     <RefreshCw size={12} className="animate-spin" />
@@ -198,7 +220,9 @@ export function WorkerManager({
                       linkedUser={getLinkedUser(worker.user_id)}
                       taskCount={getTaskCount(worker.id!)}
                       isOwner={isOwner}
+                      canAssignRoles={canAssignRoles}
                       confirmingDelete={deleteConfirmId === worker.id}
+                      onToggleManager={() => toggleManager(worker)}
                       onEdit={() => startEdit(worker)}
                       onRequestDelete={() => setDeleteConfirmId(worker.id!)}
                       onConfirmDelete={() => handleDelete(worker.id!)}

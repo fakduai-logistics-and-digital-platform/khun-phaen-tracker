@@ -13,9 +13,9 @@ pub async fn list(req: &Request, env: &Env, user: &User) -> Result<Response> {
             .unwrap_or_default();
         if !workspaces::access(env, user, workspace)
             .await?
-            .is_some_and(|w| w.owner_id == user.id)
+            .is_some_and(|w| w.managed_by(user))
         {
-            return http::error(403, "Admin or workspace owner required");
+            return http::error(403, "Admin, workspace owner or co-manager required");
         }
     }
     let users: Vec<User> =

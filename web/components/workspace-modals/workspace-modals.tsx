@@ -23,6 +23,7 @@ type WorkspaceModalsProps = {
   assignees: Assignee[];
   assigneeGroups?: AssigneeGroup[];
   isOwner: boolean;
+  canAssignRoles?: boolean;
   projectList: Project[];
   sprints: Sprint[];
   allTasksIncludingArchived: Task[];
@@ -113,6 +114,7 @@ export function WorkspaceModals(props: WorkspaceModalsProps) {
           workerStats={props.workerStats}
           isLoading={props.loadingData}
           isOwner={props.isOwner}
+          canAssignRoles={props.canAssignRoles}
           workspaceId={workspaceId}
           onClose={props.onCloseWorkerManager}
           onAdd={props.onAddWorker}

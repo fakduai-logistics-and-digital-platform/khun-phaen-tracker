@@ -14,22 +14,29 @@ pub struct Workspace {
     pub icon: Option<String>,
     pub notification_config: Option<String>,
     pub created_at: String,
+    /// 1 when the requesting user's linked assignee carries `workspace_role = "manager"`; only set by `access`.
+    #[serde(default)]
+    pub is_manager: i64,
 }
 impl Workspace {
     pub fn public(&self) -> Value {
         json!({"id":self.id,"owner_id":self.owner_id,"room_code":self.room_code,"name":self.name,
-            "short_name":self.short_name,"color":self.color,"icon":self.icon,"created_at":self.created_at})
+            "short_name":self.short_name,"color":self.color,"icon":self.icon,"created_at":self.created_at,"is_manager":self.is_manager==1})
     }
 }
 impl Workspace {
-    /// The owner, or an admin who has access to this workspace, may change its settings and linked members.
+    /// The owner, a co-manager, or an admin who has access to this workspace, may change its settings and linked members.
     /// Admins still only reach workspaces they belong to; `access` decides that.
     pub fn managed_by(&self, user: &User) -> bool {
+        self.assigns_roles(user) || self.is_manager == 1
+    }
+    /// Only the owner or an admin may grant or revoke the co-manager role, so co-managers cannot promote others.
+    pub fn assigns_roles(&self, user: &User) -> bool {
         self.owner_id == user.id || user.role == "admin"
     }
 }
 pub async fn access(env: &Env, user: &User, id: &str) -> Result<Option<Workspace>> {
-    db::first(&env.d1("DB")?,"SELECT w.* FROM workspaces w WHERE (w.id=? OR w.room_code=?) AND (w.owner_id=? OR EXISTS(SELECT 1 FROM workspace_members m WHERE m.workspace_id=w.id AND m.user_id=?) OR EXISTS(SELECT 1 FROM documents d WHERE d.workspace_id=w.id AND d.kind='assignees' AND json_extract(d.payload,'$.user_id')=?))",&[id.into(),id.into(),user.id.clone().into(),user.id.clone().into(),user.id.clone().into()]).await
+    db::first(&env.d1("DB")?,"SELECT w.*,EXISTS(SELECT 1 FROM documents d WHERE d.workspace_id=w.id AND d.kind='assignees' AND json_extract(d.payload,'$.user_id')=? AND json_extract(d.payload,'$.workspace_role')='manager') AS is_manager FROM workspaces w WHERE (w.id=? OR w.room_code=?) AND (w.owner_id=? OR EXISTS(SELECT 1 FROM workspace_members m WHERE m.workspace_id=w.id AND m.user_id=?) OR EXISTS(SELECT 1 FROM documents d WHERE d.workspace_id=w.id AND d.kind='assignees' AND json_extract(d.payload,'$.user_id')=?))",&[user.id.clone().into(),id.into(),id.into(),user.id.clone().into(),user.id.clone().into(),user.id.clone().into()]).await
 }
 pub async fn handle(req: &mut Request, env: &Env, user: &User, parts: &[&str]) -> Result<Response> {
     let db = env.d1("DB")?;
@@ -96,6 +103,9 @@ pub async fn handle(req: &mut Request, env: &Env, user: &User, parts: &[&str]) -
         return http::error(403, "Workspace owner or admin required");
     }
     if parts.len() == 3 && method == Method::Delete {
+        if w.owner_id != user.id {
+            return http::error(403, "Only the workspace owner may delete it");
+        }
         db.batch(vec![db::statement(&db,"INSERT OR IGNORE INTO storage_delete_jobs(file_key) SELECT file_key FROM stored_objects WHERE workspace_id=?",&[w.id.clone().into()])?,db::statement(&db,"DELETE FROM workspaces WHERE id=? AND owner_id=?",&[w.id.into(),user.id.clone().into()])?]).await?;
         return http::ok(json!({"success":true}));
     }

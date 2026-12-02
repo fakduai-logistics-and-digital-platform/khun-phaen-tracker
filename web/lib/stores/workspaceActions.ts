@@ -53,6 +53,7 @@ export function createWorkspaceActions(deps: WorkspaceActionDeps) {
       name: string;
       color: string;
       user_id?: string;
+      workspace_role?: Assignee["workspace_role"];
     }>,
   ) {
     try {
@@ -60,6 +61,7 @@ export function createWorkspaceActions(deps: WorkspaceActionDeps) {
         name: event.detail.name,
         color: event.detail.color,
         user_id: event.detail.user_id,
+        workspace_role: event.detail.workspace_role,
       });
       await deps.loadData();
       deps.notify(deps.t("page__update_worker_success"));

@@ -35,6 +35,22 @@ r=await request(`/api/workspaces/${workspace.id}/assignees`,'POST',{name:'Linked
 assert.equal(r.status,200,JSON.stringify(r.body));const member=r.body.assignee;
 assert.equal((await request(`/api/workspaces/${workspace.id}/tasks`,'GET',undefined,outsider)).status,200);
 assert.equal((await request(`/api/workspaces/${workspace.id}/assignees`,'POST',{name:'Cannot grant',user_id:outsiderId},outsider)).status,403);
+// Co-manager: only the owner/admin grants it; it unlocks management but not deletion or appointing others.
+const ws=`/api/workspaces/${workspace.id}`;
+assert.equal((await request(`/api/workspaces/access/${workspace.id}`,'GET',undefined,outsider)).body.workspace.is_manager,false);
+assert.equal((await request(ws,'PUT',{name:'Worker smoke'},outsider)).status,403);
+assert.equal((await request(`/api/auth/users?workspace_id=${workspace.id}`,'GET',undefined,outsider)).status,403);
+assert.equal((await request(`${ws}/assignees/${member.id}`,'PATCH',{workspace_role:'manager'},outsider)).status,403);
+assert.equal((await request(`${ws}/assignees/${member.id}`,'PATCH',{workspace_role:'owner'},admin)).status,403);
+r=await request(`${ws}/assignees/${member.id}`,'PATCH',{workspace_role:'manager'},admin);assert.equal(r.status,200,JSON.stringify(r.body));
+assert.equal((await request(`/api/workspaces/access/${workspace.id}`,'GET',undefined,outsider)).body.workspace.is_manager,true);
+assert.equal((await request(ws,'PUT',{name:'Worker smoke'},outsider)).status,200);
+assert.equal((await request(`/api/auth/users?workspace_id=${workspace.id}`,'GET',undefined,outsider)).status,200);
+assert.equal((await request(`${ws}/assignees/${member.id}`,'PATCH',{workspace_role:null},outsider)).status,403);
+assert.equal((await request(`${ws}/assignees/${member.id}`,'DELETE',undefined,outsider)).status,403);
+assert.equal((await request(ws,'DELETE',undefined,outsider)).status,403);
+r=await request(`${ws}/assignees/${member.id}`,'PATCH',{workspace_role:null},admin);assert.equal(r.status,200,JSON.stringify(r.body));
+assert.equal((await request(ws,'PUT',{name:'Worker smoke'},outsider)).status,403);
 await request(`/api/workspaces/${workspace.id}/assignees/${member.id}`,'DELETE',undefined,admin);
 assert.equal((await request(`/api/workspaces/${workspace.id}/tasks`,'GET',undefined,outsider)).status,403);
 r=await request(`/api/workspaces/${workspace.room_code}/realtime-ticket`,'POST',{},admin);assert.equal(r.status,200,JSON.stringify(r.body));

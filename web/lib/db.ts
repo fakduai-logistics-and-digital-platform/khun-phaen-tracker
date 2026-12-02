@@ -861,6 +861,7 @@ export async function updateAssignee(id: string | number, updates: Partial<Assig
   if (updates.color !== undefined) payload.color = updates.color;
   if (updates.discord_id !== undefined) payload.discord_id = updates.discord_id || null;
   if (updates.user_id !== undefined) payload.user_id = updates.user_id || null;
+  if (updates.workspace_role !== undefined) payload.workspace_role = updates.workspace_role || null;
 
   const res = await api.data.assignees.update(wsId(), String(id), payload);
   const data = await res.json();

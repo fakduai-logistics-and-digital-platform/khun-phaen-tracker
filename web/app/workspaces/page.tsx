@@ -199,6 +199,7 @@ export default function WorkspacePage() {
               editingTask={page.editingTask}
               assignees={assignees}
               isOwner={isOwner}
+              canAssignRoles={page.canAssignRoles}
               projectList={projectList}
               sprints={sprintList}
               allTasksIncludingArchived={allTasks}

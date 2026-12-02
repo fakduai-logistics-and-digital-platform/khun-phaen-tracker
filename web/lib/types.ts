@@ -18,6 +18,8 @@ export interface Assignee {
   discord_id?: string;
   user_id?: string;
   email?: string;
+  /** "manager" makes the linked user a co-manager of this workspace; only the owner or an admin sets it. */
+  workspace_role?: "manager" | null;
   created_at?: string;
 }
 

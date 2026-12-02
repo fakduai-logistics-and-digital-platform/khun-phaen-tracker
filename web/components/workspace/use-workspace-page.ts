@@ -107,9 +107,14 @@ export function useWorkspacePage() {
   const myTasksStorageKey = `${MY_TASKS_FILTER_STORAGE_KEY}:${workspaceId}:${authUser?.id || authUser?.user_id || "anon"}`;
   const isMyTasksActive =
     myAssigneeId !== undefined && myAssigneeId !== null && String(filters?.assignee_id) === String(myAssigneeId);
-  // An admin who can open this workspace manages it like its owner.
-  const isOwner =
+  // An admin who can open this workspace manages it like its owner, and so does a co-manager, who
+  // only lacks the right to appoint other co-managers or delete the workspace.
+  const canAssignRoles =
     !isMyTasksWorkspace && authUser?.id ? ownerId === authUser.id || authUser.role === "admin" : false;
+  const isCoManager =
+    !isMyTasksWorkspace &&
+    assignees.some((a) => a.workspace_role === "manager" && !!myAssigneeId && a.id === myAssigneeId);
+  const isOwner = canAssignRoles || isCoManager;
   const isAdminOrOwner = isOwner || authUser?.role === "admin";
   const visibleMilestones = milestones.filter((m) => !m.is_hidden);
   const monthlySummary = useMemo(() => buildMonthlySummary(allTasks), [allTasks]);
@@ -403,6 +408,7 @@ export function useWorkspacePage() {
     myAssigneeId,
     isMyTasksActive,
     isOwner,
+    canAssignRoles,
     restrictedTabIds,
     visibleTabs,
     loadAssigneeGroups,
