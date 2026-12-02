@@ -5,6 +5,7 @@ import {
   HardDrive,
   LayoutDashboard,
   ListTodo,
+  MessagesSquare,
   Settings,
   SlidersHorizontal,
   Sparkles,
@@ -31,6 +32,7 @@ export function buildNavGroups({ workspaceId, isAdmin }: NavContext): NavGroup[]
         { titleKey: "sidebar__dashboard", url: "/dashboard", icon: LayoutDashboard },
         { titleKey: "sidebar__focus_hub", url: workspacePath(MY_TASKS_WORKSPACE_ID), icon: Target },
         { titleKey: "sidebar__team_activity", url: "/team", icon: UsersRound },
+        { titleKey: "sidebar__retro", url: "/retro", icon: MessagesSquare },
       ],
     },
   ];

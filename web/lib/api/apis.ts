@@ -1247,6 +1247,42 @@ export const api = {
     },
   },
 
+  retros: {
+    _send: (url: string, method: string, body?: unknown): Promise<Response> => {
+      return fetch(`${API_BASE_URL}/retros${url}`, {
+        method,
+        headers: api.data._headers(body !== undefined),
+        credentials: "include",
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    },
+    list: (page = 1, limit = 20): Promise<Response> => api.retros._send(`?page=${page}&limit=${limit}`, "GET"),
+    create: (retro: Record<string, unknown>): Promise<Response> => api.retros._send("", "POST", retro),
+    hosts: (): Promise<Response> => api.retros._send("/hosts", "GET"),
+    realtimeTicket: (): Promise<Response> => api.retros._send("/realtime-ticket", "POST", {}),
+    get: (retroId: string): Promise<Response> => api.retros._send(`/${retroId}`, "GET"),
+    update: (retroId: string, patch: Record<string, unknown>): Promise<Response> =>
+      api.retros._send(`/${retroId}`, "PATCH", patch),
+    remove: (retroId: string): Promise<Response> => api.retros._send(`/${retroId}`, "DELETE"),
+    addCard: (retroId: string, card: { column_id: string; text: string }): Promise<Response> =>
+      api.retros._send(`/${retroId}/cards`, "POST", card),
+    updateCard: (retroId: string, cardId: string, patch: Record<string, unknown>): Promise<Response> =>
+      api.retros._send(`/${retroId}/cards/${cardId}`, "PATCH", patch),
+    deleteCard: (retroId: string, cardId: string): Promise<Response> =>
+      api.retros._send(`/${retroId}/cards/${cardId}`, "DELETE"),
+    vote: (retroId: string, cardId: string, delta: 1 | -1): Promise<Response> =>
+      api.retros._send(`/${retroId}/cards/${cardId}/vote`, "POST", { delta }),
+    /** Same board and card routes for guests: no session, the share key plus the browser's guest id. */
+    guest: (retroId: string, key: string, guestId: string, path: string, method: string, body?: unknown) => {
+      const headers: Record<string, string> = { Accept: "application/json", "X-Retro-Guest": guestId };
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      return fetch(`${API_BASE_URL}/public/retros/${retroId}${path}?key=${encodeURIComponent(key)}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    },
+  },
   userNotifications: {
     list: (): Promise<Response> =>
       fetch(`${API_BASE_URL}/notifications`, {

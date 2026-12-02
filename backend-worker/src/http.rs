@@ -68,7 +68,7 @@ pub fn cors(response: Response, origin: Option<&str>, env: &Env) -> Result<Respo
         )?;
         h.set(
             "Access-Control-Allow-Headers",
-            "Content-Type,Authorization,X-Setup-Token",
+            "Content-Type,Authorization,X-Setup-Token,X-Retro-Guest",
         )?;
     }
     Ok(response.with_headers(h))

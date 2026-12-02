@@ -137,12 +137,13 @@ pub async fn upgrade(req: &Request, env: &Env) -> Result<Response> {
         workspace_id: String,
         user_id: String,
         session_hash: String,
+        room: String,
     }
-    let t:Option<Ticket>=db::first(&env.d1("DB")?,"DELETE FROM realtime_tickets WHERE token_hash=? AND expires_at>? RETURNING workspace_id,user_id,session_hash",&[auth::digest(&token).into(),db::now().into()]).await?;
+    let t:Option<Ticket>=db::first(&env.d1("DB")?,"DELETE FROM realtime_tickets WHERE token_hash=? AND expires_at>? RETURNING workspace_id,user_id,session_hash,'' room",&[auth::digest(&token).into(),db::now().into()]).await?;
     let t = if t.is_some() {
         t
     } else {
-        db::first(&env.d1("DB")?,"DELETE FROM personal_tickets WHERE token_hash=? AND expires_at>? RETURNING '' workspace_id,user_id,session_hash",&[auth::digest(&token).into(),db::now().into()]).await?
+        db::first(&env.d1("DB")?,"DELETE FROM personal_tickets WHERE token_hash=? AND expires_at>? RETURNING '' workspace_id,user_id,session_hash,COALESCE(room,'') room",&[auth::digest(&token).into(),db::now().into()]).await?
     };
     let Some(t) = t else {
         return http::error(401, "Invalid or expired ticket");
@@ -181,7 +182,9 @@ pub async fn upgrade(req: &Request, env: &Env) -> Result<Response> {
             .with_headers(headers),
     )?;
     env.durable_object("WORKSPACES")?
-        .id_from_name(&if t.workspace_id.is_empty() {
+        .id_from_name(&if t.room == RETRO_ROOM {
+            RETRO_ROOM.to_owned()
+        } else if t.workspace_id.is_empty() {
             format!("user:{}", user.id)
         } else {
             t.workspace_id.clone()
@@ -218,7 +221,11 @@ pub async fn publish(
     }
 }
 
-pub async fn personal_ticket(env: &Env, user: &auth::User, session: &str) -> Result<Response> {
+/// Shared room every signed-in user may join; retro boards publish here.
+pub const RETRO_ROOM: &str = "retro";
+
+/// A ticket for the user's own room, or for a shared room such as [`RETRO_ROOM`].
+pub async fn personal_ticket(env: &Env, user: &auth::User, session: &str, room: Option<&str>) -> Result<Response> {
     let token = format!("{}{}", db::id(), db::id());
     let db = env.d1("DB")?;
     db::run(
@@ -229,12 +236,13 @@ pub async fn personal_ticket(env: &Env, user: &auth::User, session: &str) -> Res
     .await?;
     db::run(
         &db,
-        "INSERT INTO personal_tickets(token_hash,user_id,session_hash,expires_at) VALUES(?,?,?,?)",
+        "INSERT INTO personal_tickets(token_hash,user_id,session_hash,expires_at,room) VALUES(?,?,?,?,?)",
         &[
             auth::digest(&token).into(),
             user.id.clone().into(),
             auth::digest(session).into(),
             (db::now() + 30).into(),
+            room.map(str::to_owned).into(),
         ],
     )
     .await?;

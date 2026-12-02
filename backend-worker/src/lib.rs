@@ -21,6 +21,7 @@ mod qa_numbers;
 mod qa_query;
 mod realtime;
 mod records;
+mod retros;
 mod s3_client;
 mod settings;
 mod task_history;
@@ -178,6 +179,9 @@ pub(crate) async fn route(req: &mut Request, env: &Env) -> Result<Response> {
             return http::ok(json!({"success":true}));
         }
     }
+    if parts.len() >= 4 && parts[1] == "public" && parts[2] == "retros" {
+        return retros::public(req, env, &parts).await;
+    }
     if parts.len() >= 5
         && parts[1] == "public"
         && parts[2] == "workspaces"
@@ -251,9 +255,12 @@ pub(crate) async fn route(req: &mut Request, env: &Env) -> Result<Response> {
     {
         return task_query::list(req, env, None, &user).await;
     }
+    if parts.get(1) == Some(&"retros") {
+        return retros::handle(req, env, &user, &parts).await;
+    }
     if parts.get(1) == Some(&"notifications") {
         if parts.get(2) == Some(&"realtime-ticket") && req.method() == Method::Post {
-            return realtime::personal_ticket(env, &user, &auth::token(req).unwrap_or_default())
+            return realtime::personal_ticket(env, &user, &auth::token(req).unwrap_or_default(), None)
                 .await;
         }
         return notifications::handle(req, env, &user, &parts).await;

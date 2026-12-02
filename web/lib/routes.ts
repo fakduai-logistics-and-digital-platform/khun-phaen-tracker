@@ -35,3 +35,13 @@ export function taskPath(workspaceId: string, taskId: string | number) {
 export function publicTestCasesPath(workspaceId: string, projectId?: string) {
   return build("/public/test-cases", projectId ? { ws: workspaceId, project: projectId } : { ws: workspaceId });
 }
+
+/** Retro history shared by everyone signed in. */
+export function retroPath() {
+  return "/retro/";
+}
+
+/** A retro board on its own page. With the share `key`, people without an account can join as guests. */
+export function retroBoardPath(retroId: string, key?: string) {
+  return build("/retro/board", { id: retroId, key });
+}
