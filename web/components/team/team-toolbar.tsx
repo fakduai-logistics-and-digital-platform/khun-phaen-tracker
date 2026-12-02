@@ -4,7 +4,7 @@ import { LayoutGrid, List, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { ActiveStatus } from "@/lib/team/use-team-activity";
+import { CREATED_RANGES, type ActiveStatus, type CreatedRange } from "@/lib/team/use-team-activity";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Workspace } from "@/lib/workspace";
@@ -27,24 +27,28 @@ export function TeamToolbar({
   statusFilter,
   workspaceFilter,
   query,
+  createdRange,
   layout,
   workspaces,
   onGroupByChange,
   onStatusFilterChange,
   onWorkspaceFilterChange,
   onQueryChange,
+  onCreatedRangeChange,
   onLayoutChange,
 }: {
   groupBy: GroupBy;
   statusFilter: StatusFilter;
   workspaceFilter: string;
   query: string;
+  createdRange: CreatedRange;
   layout: LayoutMode;
   workspaces: Workspace[];
   onGroupByChange: (value: GroupBy) => void;
   onStatusFilterChange: (value: StatusFilter) => void;
   onWorkspaceFilterChange: (value: string) => void;
   onQueryChange: (value: string) => void;
+  onCreatedRangeChange: (value: CreatedRange) => void;
   onLayoutChange: (value: LayoutMode) => void;
 }) {
   const { t } = useI18n();
@@ -55,7 +59,7 @@ export function TeamToolbar({
   ];
 
   return (
-    <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+    <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <Tabs value={groupBy} onValueChange={(v) => onGroupByChange(v as GroupBy)}>
           <TabsList aria-label={t("team__group_by_aria")}>
@@ -73,7 +77,7 @@ export function TeamToolbar({
           </TabsList>
         </Tabs>
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="relative sm:w-56">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -94,6 +98,18 @@ export function TeamToolbar({
             {workspaces.map((ws) => (
               <SelectItem key={ws.id} value={ws.id}>
                 {ws.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={createdRange} onValueChange={(v) => onCreatedRangeChange(v as CreatedRange)}>
+          <SelectTrigger className="sm:w-48" aria-label={t("team__range_aria")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {CREATED_RANGES.map((range) => (
+              <SelectItem key={range} value={range}>
+                {t(`team__range_${range}`)}
               </SelectItem>
             ))}
           </SelectContent>

@@ -2270,5 +2270,12 @@
   "team__completed_hint": "งานที่สถานะ Done หรือ Tested รวมงานใน sprint ที่เก็บถาวรแล้ว",
   "team__truncated": "นับเฉพาะ 1000 งานล่าสุดของ: {names}",
   "team__no_tasks_in_filter": "ไม่มีงานในสถานะนี้",
-  "team__no_open_tasks": "ไม่มีงานค้าง"
+  "team__no_open_tasks": "ไม่มีงานค้าง",
+  "team__range_aria": "กรองตามวันที่สร้างงาน",
+  "team__range_all": "สร้างเมื่อไหร่ก็ได้",
+  "team__range_today": "สร้างวันนี้",
+  "team__range_yesterday": "สร้างเมื่อวาน",
+  "team__range_3d": "สร้างใน 3 วันล่าสุด",
+  "team__range_7d": "สร้างใน 7 วันล่าสุด",
+  "team__range_30d": "สร้างใน 30 วันล่าสุด"
 }

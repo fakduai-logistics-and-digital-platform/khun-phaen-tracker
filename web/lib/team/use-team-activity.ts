@@ -19,9 +19,25 @@ export type TeamTask = {
   status: ActiveStatus;
   dueDate?: string;
   updatedAt: string;
+  createdAt: string;
   workspace: Workspace;
   assignees: Assignee[];
 };
+
+export const CREATED_RANGES = ["all", "today", "yesterday", "3d", "7d", "30d"] as const;
+export type CreatedRange = (typeof CREATED_RANGES)[number];
+
+/** Whether a task created at `iso` falls in `range`, counted in local calendar days with today as day one. */
+export function createdInRange(iso: string, range: CreatedRange, now = new Date()) {
+  if (range === "all") return true;
+  const created = new Date(iso);
+  if (Number.isNaN(created.getTime())) return false;
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysAgo = (days: number) => new Date(startOfToday.getTime() - days * 86_400_000);
+  if (range === "yesterday") return created >= daysAgo(1) && created < startOfToday;
+  const days = { today: 0, "3d": 2, "7d": 6, "30d": 29 }[range];
+  return created >= daysAgo(days);
+}
 
 export type TeamGroup =
   | { kind: "person"; key: string; assignee: Assignee | null; tasks: TeamTask[] }
@@ -43,8 +59,8 @@ function personKey(assignee: Assignee) {
   return assignee.user_id ? `user:${assignee.user_id}` : `name:${assignee.name.trim().toLowerCase()}`;
 }
 
-/** People with open work, plus people who only have completed work so idle teammates still show up. */
-export function groupByPerson(tasks: TeamTask[], completed: CompletedTask[] = []): TeamGroup[] {
+/** People with open work, plus everyone in `people` so idle teammates still show up. */
+export function groupByPerson(tasks: TeamTask[], people: Assignee[] = []): TeamGroup[] {
   const groups = new Map<string, Extract<TeamGroup, { kind: "person" }>>();
   const unassigned: TeamGroup = { kind: "person", key: "unassigned", assignee: null, tasks: [] };
   for (const task of tasks) {
@@ -56,7 +72,7 @@ export function groupByPerson(tasks: TeamTask[], completed: CompletedTask[] = []
       groups.set(key, group);
     }
   }
-  for (const assignee of completed.flatMap((task) => task.assignees)) {
+  for (const assignee of people) {
     const key = personKey(assignee);
     if (!groups.has(key)) groups.set(key, { kind: "person", key, assignee, tasks: [] });
   }
@@ -76,7 +92,7 @@ export function groupByWorkspace(tasks: TeamTask[], workspaces: Workspace[]): Te
 }
 
 /** Completed work for a person or workspace: who finished what, archived sprints included. */
-export type CompletedTask = { workspace: Workspace; assignees: Assignee[] };
+export type CompletedTask = { workspace: Workspace; assignees: Assignee[]; createdAt: string };
 
 const COMPLETED_STATUSES: Task["status"][] = ["done", "tested"];
 
@@ -114,7 +130,7 @@ async function loadWorkspaceTasks(ws: Workspace) {
     if (!doc.id) continue;
     const assignees = (doc.assignees ?? []).filter((a) => a && a.name);
     if (COMPLETED_STATUSES.includes(doc.status as Task["status"])) {
-      completed.push({ workspace: ws, assignees });
+      completed.push({ workspace: ws, assignees, createdAt: doc.created_at || "" });
     } else if (isActiveStatus(doc.status) && !doc.is_archived) {
       open.push({
         id: String(doc.id),
@@ -123,6 +139,7 @@ async function loadWorkspaceTasks(ws: Workspace) {
         status: doc.status,
         dueDate: doc.due_date || undefined,
         updatedAt: doc.updated_at || "",
+        createdAt: doc.created_at || "",
         workspace: ws,
         assignees,
       });

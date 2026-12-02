@@ -24,8 +24,10 @@ import { useI18n } from "@/lib/i18n";
 import {
   type ActiveStatus,
   type TeamGroup,
+  type CreatedRange,
   compareTasks,
   countCompleted,
+  createdInRange,
   groupByPerson,
   groupByWorkspace,
   useTeamActivity,
@@ -52,6 +54,7 @@ export default function TeamActivityPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("doing");
   const [workspaceFilter, setWorkspaceFilter] = useState(ALL_WORKSPACES);
   const [query, setQuery] = useState("");
+  const [createdRange, setCreatedRange] = useState<CreatedRange>("all");
   const [layout, setLayout] = useState<LayoutMode>("grid");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -60,20 +63,27 @@ export default function TeamActivityPage() {
     document.title = t("team__meta_title");
   }, [t]);
 
-  const inScopeCompleted = useMemo(
-    () => completed.filter((task) => workspaceFilter === ALL_WORKSPACES || task.workspace.id === workspaceFilter),
-    [completed, workspaceFilter],
-  );
-  const completedCounts = useMemo(() => countCompleted(inScopeCompleted, groupBy), [inScopeCompleted, groupBy]);
+  const scope = useMemo(() => {
+    const inWorkspace = (task: { workspace: { id: string } }) =>
+      workspaceFilter === ALL_WORKSPACES || task.workspace.id === workspaceFilter;
+    const scopedTasks = tasks.filter(inWorkspace);
+    const scopedCompleted = completed.filter(inWorkspace);
+    const now = new Date();
+    return {
+      // Everyone seen in these workspaces, so people with nothing in the date range still get a card.
+      people: [...scopedTasks, ...scopedCompleted].flatMap((task) => task.assignees),
+      tasks: scopedTasks.filter((task) => createdInRange(task.createdAt, createdRange, now)),
+      completed: scopedCompleted.filter((task) => createdInRange(task.createdAt, createdRange, now)),
+    };
+  }, [tasks, completed, workspaceFilter, createdRange]);
+  const completedCounts = useMemo(() => countCompleted(scope.completed, groupBy), [scope.completed, groupBy]);
 
   const rows = useMemo(() => {
     const statuses = STATUS_FILTERS.find((f) => f.value === statusFilter)!.statuses;
-    const inScope = tasks.filter(
-      (task) => workspaceFilter === ALL_WORKSPACES || task.workspace.id === workspaceFilter,
-    );
+    const inScope = scope.tasks;
     const groups =
       groupBy === "person"
-        ? groupByPerson(inScope, inScopeCompleted)
+        ? groupByPerson(inScope, scope.people)
         : groupByWorkspace(
             inScope,
             workspaces.filter((ws) => workspaceFilter === ALL_WORKSPACES || ws.id === workspaceFilter),
@@ -93,14 +103,14 @@ export default function TeamActivityPage() {
           b.tasks.length - a.tasks.length ||
           (completedCounts.get(b.group.key)?.count ?? 0) - (completedCounts.get(a.group.key)?.count ?? 0),
       );
-  }, [tasks, inScopeCompleted, completedCounts, workspaces, groupBy, statusFilter, workspaceFilter, query]);
+  }, [scope, completedCounts, workspaces, groupBy, statusFilter, workspaceFilter, query]);
 
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const pageRows = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  const count = (status: ActiveStatus) => tasks.filter((task) => task.status === status).length;
-  const busyPeople = groupByPerson(tasks.filter((task) => task.status === "in-progress")).filter(
+  const count = (status: ActiveStatus) => scope.tasks.filter((task) => task.status === status).length;
+  const busyPeople = groupByPerson(scope.tasks.filter((task) => task.status === "in-progress")).filter(
     (group) => group.kind === "person" && group.assignee,
   ).length;
 
@@ -138,7 +148,7 @@ export default function TeamActivityPage() {
             <Figure label={t("team__stats_busy_people")} value={busyPeople} />
             <Figure label={t("team__stats_in_progress")} value={count("in-progress")} />
             <Figure label={t("team__stats_in_test")} value={count("in-test")} />
-            <Figure label={t("team__stats_completed")} value={completed.length} />
+            <Figure label={t("team__stats_completed")} value={scope.completed.length} />
           </dl>
         </header>
 
@@ -147,12 +157,14 @@ export default function TeamActivityPage() {
           statusFilter={statusFilter}
           workspaceFilter={workspaceFilter}
           query={query}
+          createdRange={createdRange}
           layout={layout}
           workspaces={workspaces}
           onGroupByChange={resetPage(setGroupBy)}
           onStatusFilterChange={resetPage(setStatusFilter)}
           onWorkspaceFilterChange={resetPage(setWorkspaceFilter)}
           onQueryChange={resetPage(setQuery)}
+          onCreatedRangeChange={resetPage(setCreatedRange)}
           onLayoutChange={setLayout}
         />
 
@@ -189,7 +201,7 @@ export default function TeamActivityPage() {
             <div className={cn("grid grid-cols-1 gap-4", layout === "grid" && "@2xl/content:grid-cols-2")}>
               {pageRows.map(({ group, tasks: groupTasks }) => (
                 <TeamGroupCard
-                  key={`${group.kind}:${group.key}:${statusFilter}:${workspaceFilter}`}
+                  key={`${group.kind}:${group.key}:${statusFilter}:${workspaceFilter}:${createdRange}`}
                   group={group}
                   tasks={groupTasks}
                   showStatus={statusFilter === "all" || statusFilter === "upcoming"}
