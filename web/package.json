@@ -55,6 +55,7 @@
     "recharts": "^3.10.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.0",
+    "unkernel": "0.3.0-261130-3ef745b",
     "vinext": "latest",
     "xlsx": "^0.18.5"
   },
@@ -77,9 +78,12 @@
   },
   "type": "module",
   "scripts": {
+    "predev": "node scripts/sync-dev-sandbox.mjs",
     "dev": "vite dev",
-    "build": "vite build",
     "typecheck": "tsc --noEmit --incremental false",
+    "prebuild": "node scripts/sync-dev-sandbox.mjs",
+    "build": "vite build",
+    "prebuild:pages": "node scripts/sync-dev-sandbox.mjs",
     "build:pages": "DEPLOY_TARGET=pages vite build -c vite.config.pages.ts",
     "lint": "oxlint --deny-warnings",
     "start": "vite preview",

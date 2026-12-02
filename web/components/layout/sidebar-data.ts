@@ -1,6 +1,7 @@
 import {
   CircleHelp,
   ClipboardCheck,
+  Container,
   HardDrive,
   LayoutDashboard,
   ListTodo,
@@ -48,6 +49,7 @@ export function buildNavGroups({ workspaceId, isAdmin }: NavContext): NavGroup[]
   groups.push({
     titleKey: "sidebar__configure",
     items: [
+      { titleKey: "sidebar__dev_sandbox", url: "/dev-sandbox", icon: Container },
       { titleKey: "sidebar__help", url: "/help", icon: CircleHelp },
       {
         titleKey: "sidebar__settings",

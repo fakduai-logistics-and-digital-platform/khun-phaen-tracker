@@ -5,3 +5,5 @@ next-env.d.ts
 /dist/
 .vinext/
 .cloudflare/
+# Built by scripts/sync-dev-sandbox.mjs
+/public/dev-sandbox/

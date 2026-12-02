@@ -1,0 +1,123 @@
+{
+  "mirror": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64",
+  "services": {
+    "redis": {
+      "port": 6379,
+      "requires": [],
+      "files": [
+        {
+          "file": "valkey-9.0.8-r0.apk",
+          "sha256": "b5ce6a54b19512a1dfaab3e55bc350eea677e352a93dbd9c697a85ac07ab19ea"
+        },
+        {
+          "file": "valkey-cli-9.0.8-r0.apk",
+          "sha256": "9491eb0d8e67fb8fffdec01cf6a8b12b15e894a5249c384b81118e4a3fb98c62"
+        },
+        {
+          "file": "valkey-compat-9.0.8-r0.apk",
+          "sha256": "99ae59daef5bc6c1ea481a0ae33ebfbe9ddd325d325eb98fdefcf493182eea51"
+        }
+      ]
+    },
+    "postgres": {
+      "port": 5432,
+      "requires": [],
+      "files": [
+        {
+          "file": "postgresql-common-1.3-r0.apk",
+          "sha256": "ecddbd6272f5034f30d78ff59634c07f862a13a2ad3d29078c0e7985b827fc73"
+        },
+        {
+          "file": "lz4-libs-1.10.0-r1.apk",
+          "sha256": "af6cbe553adda941e04ac40cf0123455b714d65392472389113e7d6dcebbd8d8"
+        },
+        {
+          "file": "libpq-18.7-r0.apk",
+          "sha256": "4d02ac1cdb14e783c6b943a73f23b032afb8ef932aa675c83f81be4a9ff1dcef"
+        },
+        {
+          "file": "ncurses-terminfo-base-6.6_p20260516-r0.apk",
+          "sha256": "e0c546b9461bdce206a90bc720cb69aa4628b5a5b8d908c3e5084e00f28f6a9d"
+        },
+        {
+          "file": "libncursesw-6.6_p20260516-r0.apk",
+          "sha256": "51a7aa4b3ec40b144d0801c0544e0a9f62e2a41d04b6067bb5e95786040741c6"
+        },
+        {
+          "file": "readline-8.3.3-r1.apk",
+          "sha256": "9f0ae0923c02b0d6aba62e9173542b65396ba3f0efefcbf087ea32f1120e7b34"
+        },
+        {
+          "file": "zstd-libs-1.6.0-r1.apk",
+          "sha256": "923a9b5fffbc8272ce65b67fa7f768a9e3ea55c395b36030dc11635f29645eae"
+        },
+        {
+          "file": "postgresql18-client-18.7-r0.apk",
+          "sha256": "8e78f7ad203d3d3636d8a87f277ef8166803f7d6833b1f4021be77dd73baa233"
+        },
+        {
+          "file": "tzdata-2026f-r0.apk",
+          "sha256": "e439d40c8fc0bcbe5ccefc7f031e775979596c1a092200faa23136c1cb4c7116"
+        },
+        {
+          "file": "icu-data-en-78.1-r0.apk",
+          "sha256": "3fa1dfb91a081f73c32a46f6ec054196caa37c9fd9569c433ddf6b29415dcf13"
+        },
+        {
+          "file": "libgcc-15.2.0-r5.apk",
+          "sha256": "369aaa6e9d099a737bad6dd3e6c2fe7bb1547ca26d22b94ee0411228f709b403"
+        },
+        {
+          "file": "libstdc++-15.2.0-r5.apk",
+          "sha256": "2302e766d4e4926038ec166ecb85837ee884576115236ddb565e3a5fca4a11d7"
+        },
+        {
+          "file": "icu-libs-78.1-r0.apk",
+          "sha256": "2393882dcf1e3f5be98696665c3468dd0d2a85cd568d50abd232729863df9738"
+        },
+        {
+          "file": "gdbm-1.26-r0.apk",
+          "sha256": "bad50eb26533e2f58e014fbcd3c1744f2fdb79954af6e3c188ccd059251c7790"
+        },
+        {
+          "file": "libsasl-2.1.28-r9.apk",
+          "sha256": "0be9020fdb51705c6f393bad6e533bbcd70f68c148ab0b88d35ef39a4ce8959f"
+        },
+        {
+          "file": "libldap-2.6.15-r0.apk",
+          "sha256": "2cb81082866cc8571a89fd9c29c8d3cf0bde83d604275492a24bb9563c9466bf"
+        },
+        {
+          "file": "liburing-2.14-r0.apk",
+          "sha256": "388e70b040b6ec26bd8d171e514ac68626b00a1871a0134c53de22ed059c2627"
+        },
+        {
+          "file": "xz-libs-5.8.4-r0.apk",
+          "sha256": "9be375832e747afe14f98e400e8b55d8f6fde25e41663090c81600628daab093"
+        },
+        {
+          "file": "libxml2-2.13.9-r5.apk",
+          "sha256": "1b955e97abfb07f24a1d6d4b7699be8f4f55fc180fd1f8191408335c36bf603c"
+        },
+        {
+          "file": "postgresql18-18.7-r0.apk",
+          "sha256": "f812090cc09c32b8328a6f58ee6ef6424074d784928b54738e2819ed9ae480a6"
+        }
+      ]
+    },
+    "mongodb": {
+      "port": 27017,
+      "requires": [
+        "postgres"
+      ],
+      "files": [
+        {
+          "file": "ferretdb-linux-arm64",
+          "sha256": "09177f93a653f3e8236af0c1a5acb3a7d4bdf803b861968ed3e7eab51af985fa",
+          "url": "https://github.com/FerretDB/FerretDB/releases/download/v1.24.2/ferretdb-linux-arm64",
+          "gzip": true
+        }
+      ]
+    }
+  }
+}
