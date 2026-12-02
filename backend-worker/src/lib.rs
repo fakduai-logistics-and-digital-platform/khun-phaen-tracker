@@ -142,12 +142,21 @@ pub(crate) async fn route(req: &mut Request, env: &Env) -> Result<Response> {
                     .with_headers(headers)
                     .with_body(Some(body.into())),
             )?;
-            return env
-                .durable_object("AUTH")?
-                .id_from_name("authentication")?
-                .get_stub()?
-                .fetch_with_request(internal)
-                .await;
+            let fallback = internal.clone()?;
+            let via_do = async {
+                env.durable_object("AUTH")?
+                    .id_from_name("authentication")?
+                    .get_stub()?
+                    .fetch_with_request(internal)
+                    .await
+            };
+            return match via_do.await {
+                Ok(response) => Ok(response),
+                Err(_) => {
+                    console_warn!("AuthService unreachable; handling the account request in the Worker");
+                    auth::handle_account(env, fallback).await
+                }
+            };
         }
         if action == "setup-info" && req.method() == Method::Get {
             let token = req

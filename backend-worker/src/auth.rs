@@ -79,8 +79,16 @@ impl DurableObject for AuthService {
     fn new(_state: State, env: Env) -> Self {
         Self { env }
     }
-    async fn fetch(&self, mut req: Request) -> Result<Response> {
-        let db = self.env.d1("DB")?;
+    async fn fetch(&self, req: Request) -> Result<Response> {
+        // Failures become responses here, so a failed call to this DO always means the DO itself was unreachable.
+        handle_account(&self.env, req).await.or_else(http::failure)
+    }
+}
+/// Login, invite, password setup and account edits. Normally reached through AuthService; the Worker runs it
+/// directly when that Durable Object cannot be reached (for example when its daily allowance is used up).
+pub async fn handle_account(env: &Env, mut req: Request) -> Result<Response> {
+    {
+        let db = env.d1("DB")?;
         let path = req.path();
         let input = http::body(&mut req).await?;
         if path == "/login" || path == "/setup-password" {
@@ -106,12 +114,12 @@ impl DurableObject for AuthService {
             }
         }
         if path == "/me" || path.starts_with("/users/") {
-            return crate::users::edit(&req, &self.env, &input).await;
+            return crate::users::edit(&req, env, &input).await;
         }
         match path.as_str() {
             "/login" => {
                 let ip = req.headers().get("X-Client-IP")?.unwrap_or_default();
-                if !turnstile_passes(&self.env, http::text(&input, "turnstile_token"), &ip).await? {
+                if !turnstile_passes(env, http::text(&input, "turnstile_token"), &ip).await? {
                     return http::error(400, "Human verification failed");
                 }
                 let email = http::text(&input, "email").trim().to_lowercase();
@@ -154,9 +162,9 @@ impl DurableObject for AuthService {
             "/invite" => {
                 let exists: Option<Value> =
                     db::first(&db, "SELECT id FROM users LIMIT 1", &[]).await?;
-                let actor = authenticate(&req, &self.env).await?;
+                let actor = authenticate(&req, env).await?;
                 let role = if exists.is_none() {
-                    let expected = http::secret(&self.env, "INITIAL_SETUP_TOKEN")?;
+                    let expected = http::secret(env, "INITIAL_SETUP_TOKEN")?;
                     let supplied = req.headers().get("X-Setup-Token")?.unwrap_or_default();
                     if expected.len() < 24 || digest(&supplied) != digest(&expected) {
                         return http::error(403, "Valid setup token required");
