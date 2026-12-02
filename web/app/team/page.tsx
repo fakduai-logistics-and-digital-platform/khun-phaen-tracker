@@ -106,7 +106,9 @@ export default function TeamActivityPage() {
         if (isUnassigned(a.group) !== isUnassigned(b.group)) return isUnassigned(a.group) ? 1 : -1;
         const done = (row: typeof a) => completedCounts.get(row.group.key)?.count ?? 0;
         const name = (row: typeof a) => groupName(row.group);
-        const byTasks = a.tasks.length - b.tasks.length;
+        // All of the group's work in scope: open tasks in every status plus completed ones.
+        const total = (row: typeof a) => row.group.tasks.length + done(row);
+        const byTasks = total(a) - total(b);
         const byDone = done(a) - done(b);
         const byName = name(a).localeCompare(name(b), locale);
         switch (sortBy) {

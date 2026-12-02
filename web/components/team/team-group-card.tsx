@@ -222,13 +222,19 @@ export function TeamGroupCard({
             <p className="text-xs text-muted-foreground">{subtitle}</p>
           </div>
           {!(group.kind === "person" && !group.assignee) && (
-            <div className="shrink-0 text-end" title={t("team__completed_hint")}>
-              <p className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
-                <CircleCheck className="size-3.5 text-success" />
-                {t("team__completed")}
-              </p>
-              <p className="text-sm font-semibold tabular-nums">{completed?.count ?? 0}</p>
-            </div>
+            <dl className="flex shrink-0 gap-4 text-end">
+              <div title={t("team__total_hint")}>
+                <dt className="text-xs text-muted-foreground">{t("team__total")}</dt>
+                <dd className="text-sm font-semibold tabular-nums">{group.tasks.length + (completed?.count ?? 0)}</dd>
+              </div>
+              <div title={t("team__completed_hint")}>
+                <dt className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
+                  <CircleCheck className="size-3.5 text-success" />
+                  {t("team__completed")}
+                </dt>
+                <dd className="text-sm font-semibold tabular-nums">{completed?.count ?? 0}</dd>
+              </div>
+            </dl>
           )}
         </div>
         <div className="w-full min-w-0">
