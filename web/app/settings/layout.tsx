@@ -30,7 +30,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
         const res = await api.auth.me();
         if (cancelled) return;
         if (!res.ok) {
-          router.replace("/login");
+          router.replace(res.status === 401 || res.status === 403 ? "/login" : "/dashboard");
           return;
         }
         const data = await res.json();
@@ -40,7 +40,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
         }
         setVerifiedAdmin(true);
       } catch {
-        if (!cancelled) router.replace("/login");
+        if (!cancelled) router.replace("/dashboard");
       }
     })();
     return () => {

@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Eye, EyeOff, HardDrive } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -44,6 +45,8 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // Set when the server, not the credentials, failed; guest mode is offered instead.
+  const [serverDown, setServerDown] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const turnstile = useRef<TurnstileHandle>(null);
 
@@ -55,6 +58,7 @@ export function LoginForm() {
       const res = await api.auth.login(email, password, turnstileToken);
       const data = await res.json();
       if (!res.ok) {
+        setServerDown(res.status >= 500);
         setError(data.error || t("login__error_default"));
         turnstile.current?.reset();
         return;
@@ -68,6 +72,7 @@ export function LoginForm() {
       });
       router.push("/dashboard");
     } catch {
+      setServerDown(true);
       setError(t("login__error_default"));
       turnstile.current?.reset();
     } finally {
@@ -147,6 +152,19 @@ export function LoginForm() {
                 className="animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none"
               >
                 <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            {serverDown && (
+              <Alert className="animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none">
+                <HardDrive />
+                <AlertTitle>{t("offline__login_title")}</AlertTitle>
+                <AlertDescription className="space-y-3">
+                  <p>{t("offline__login_body")}</p>
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/offline">{t("offline__login_button")}</Link>
+                  </Button>
+                </AlertDescription>
               </Alert>
             )}
 

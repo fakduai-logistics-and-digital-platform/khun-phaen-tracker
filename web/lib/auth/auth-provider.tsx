@@ -99,13 +99,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           };
           persistUser(fresh);
           setUser(fresh);
-        } else {
+        } else if (res.status === 401 || res.status === 403) {
+          // Only a rejected token ends the session; on an outage the cached user stays signed in.
           clearSession();
           setUser(null);
         }
       } catch (e) {
         console.error("Auth init failed:", e);
-        if (!cancelled) setUser(null);
       } finally {
         if (!cancelled) setLoading(false);
       }

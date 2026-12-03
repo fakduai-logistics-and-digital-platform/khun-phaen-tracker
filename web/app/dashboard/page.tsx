@@ -4,6 +4,7 @@ import { withBase } from "@/lib/base-path";
 import { setWorkspaceRoom } from "@/lib/room";
 import { workspacePath } from "@/lib/routes";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Clock, FolderOpen, Layers, Loader2, Plus, Search, Star } from "lucide-react";
 import { LanguagePicker } from "@/components/language-picker";
@@ -19,6 +20,8 @@ import { DeleteWorkspaceDialog } from "@/components/dashboard/delete-workspace-d
 import { WorkspaceCard } from "@/components/dashboard/workspace-card";
 import { WorkspaceFormDialog, type WorkspaceFormValues } from "@/components/dashboard/workspace-form-dialog";
 import { WorkspaceSettings } from "@/components/workspace-modals/workspace-settings";
+import { OfflineTasksSection } from "@/components/offline/offline-tasks-section";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/apis";
 import { useAuth } from "@/lib/auth/auth-provider";
@@ -57,6 +60,7 @@ export default function DashboardPage() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [serverDown, setServerDown] = useState(false);
   const [taskCounts, setTaskCounts] = useState<Record<string, number | null>>({});
 
   const [query, setQuery] = useState("");
@@ -85,10 +89,12 @@ export default function DashboardPage() {
   const fetchWorkspaces = useCallback(async () => {
     setLoading(true);
     setError("");
+    setServerDown(false);
     try {
       const res = await api.workspaces.getList();
       const data = await res.json();
       if (!res.ok) {
+        setServerDown(res.status >= 500);
         setError(data.error || "Failed to load workspaces");
         return;
       }
@@ -101,6 +107,7 @@ export default function DashboardPage() {
         })
         .catch(() => {});
     } catch {
+      setServerDown(true);
       setError("Network error fetching workspaces");
     } finally {
       setLoading(false);
@@ -292,6 +299,15 @@ export default function DashboardPage() {
             onCreate={() => setFormOpen(true)}
           />
 
+          <OfflineTasksSection
+            workspaces={workspaces}
+            onSynced={(result, newWorkspace) => {
+              if (result.created > 0) toast.success(t("offline__sync_done", { count: result.created }));
+              // A workspace made for the sync must be listed even when every row failed, so a retry can target it.
+              if (result.created > 0 || newWorkspace) void fetchWorkspaces();
+            }}
+          />
+
           {loading || authLoading ? (
             <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
               <Loader2 className="mb-4 size-10 animate-spin" />
@@ -303,6 +319,11 @@ export default function DashboardPage() {
               className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive"
             >
               {error}
+              {serverDown && (
+                <Button asChild variant="outline" size="sm" className="mt-3 flex w-fit text-foreground">
+                  <Link href="/offline">{t("offline__login_button")}</Link>
+                </Button>
+              )}
             </div>
           ) : workspaces.length === 0 ? (
             <div className="rounded-2xl border border-dashed bg-card px-4 py-16 text-center">
