@@ -41,7 +41,7 @@ export function retroPath() {
   return "/retro/";
 }
 
-/** A retro board on its own page. With the share `key`, people without an account can join as guests. */
-export function retroBoardPath(retroId: string, key?: string) {
-  return build("/retro/board", { id: retroId, key });
+/** An explicit guest link uses the guest session even if the visitor is signed in. */
+export function retroBoardPath(retroId: string, key?: string, mode?: "guest") {
+  return build("/retro/board", { id: retroId, key, mode });
 }

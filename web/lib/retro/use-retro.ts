@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api/apis";
+import { discordActivityProof, inDiscord } from "@/lib/discord/activity";
 import type { Retro, RetroBoard, RetroCard, RetroColumn } from "./types";
 import { guestId } from "./guest";
 import { useRetroSocket } from "./use-retro-socket";
@@ -55,7 +56,8 @@ export function useRetroList() {
 
   async function create(input: { title: string; columns: RetroColumn[]; max_votes: number }) {
     try {
-      return (await send(api.retros.create(input))) as Retro;
+      const activity = inDiscord ? await discordActivityProof() : undefined;
+      return (await send(api.retros.create({ ...input, discord_activity: activity }))) as Retro;
     } catch (error) {
       report(error);
       return null;

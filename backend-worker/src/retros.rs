@@ -4,7 +4,7 @@
 //! of the retro id and their user id, keyed by `CONFIG_ENCRYPTION_KEY`: enough to let people edit
 //! their own cards and to enforce a vote limit, but the database alone does not say who wrote or
 //! voted for what, and responses only ever say whether a card or vote is the caller's own.
-use crate::{auth::User, db, documents::Document, http, realtime, records};
+use crate::{auth::User, db, discord_login, documents::Document, http, realtime, records};
 use hmac::{Hmac, Mac};
 use serde_json::{json, Map, Value};
 use sha2::Sha256;
@@ -366,6 +366,35 @@ pub async fn public(req: &mut Request, env: &Env, parts: &[&str]) -> Result<Resp
     }
 }
 
+async fn verify_activity(req: &Request, env: &Env, db: &D1Database, input: &Value) -> Result<Option<Response>> {
+    if discord_login::rate_limited(req, db).await? {
+        return Ok(Some(http::error(429, "Too many attempts; try again later")?));
+    }
+    match discord_login::in_activity(env, http::text(input, "instance_id"), http::text(input, "code")).await {
+        Ok(()) => Ok(None),
+        Err((status, message)) => Ok(Some(http::error(status, message)?)),
+    }
+}
+
+pub async fn join_activity(req: &mut Request, env: &Env) -> Result<Response> {
+    let db = env.d1("DB")?;
+    let input = http::body(req).await?;
+    if let Some(error) = verify_activity(req, env, &db, &input).await? {
+        return Ok(error);
+    }
+    let row: Option<Document> = db::first(&db,
+        "SELECT payload FROM retros WHERE discord_instance=? ORDER BY created_at DESC,id DESC LIMIT 1",
+        &[http::text(&input, "instance_id").into()]).await?;
+    let Some(row) = row else {
+        return http::error(404, "The host has not opened a retro in this Activity");
+    };
+    let retro: Value = serde_json::from_str(&row.payload)?;
+    if !is_open(&retro) || !setting(&retro, "allow_guests") {
+        return http::error(409, "The retro is not open to guests");
+    }
+    http::ok(json!({"id":retro["id"], "key":retro["share_key"]}))
+}
+
 async fn list(req: &Request, db: &D1Database) -> Result<Response> {
     let q = records::query(req)?;
     let (page, limit) = records::page(&q, 20, 100);
@@ -408,13 +437,21 @@ async fn create(req: &mut Request, env: &Env, db: &D1Database, user: &User) -> R
         Ok(n) => n,
         Err(e) => return http::error(400, e),
     };
+    let instance = if let Some(activity) = input.get("discord_activity") {
+        if let Some(error) = verify_activity(req, env, db, activity).await? {
+            return Ok(error);
+        }
+        Some(http::text(activity, "instance_id"))
+    } else {
+        None
+    };
     let id = db::id();
     let mut retro = json!({"title":title,"columns":cols,"max_votes":limit,"status":"open",
         "host_id":user.id,"host_name":records::display_name(user),"closed_at":null,"timer":null,
         "share_key":new_share_key()});
     retro["settings"] = settings_view(&retro);
     stamp(&mut retro, &id);
-    db::run(db, "INSERT INTO retros(id,payload,created_at,updated_at) VALUES(?,?,?,?)", &[id.clone().into(), retro.to_string().into(), http::text(&retro, "created_at").into(), http::text(&retro, "updated_at").into()]).await?;
+    db::run(db, "INSERT INTO retros(id,payload,created_at,updated_at,discord_instance) VALUES(?,?,?,?,?)", &[id.clone().into(), retro.to_string().into(), http::text(&retro, "created_at").into(), http::text(&retro, "updated_at").into(), instance.into()]).await?;
     notify(env, "create", &id).await;
     http::ok(retro)
 }

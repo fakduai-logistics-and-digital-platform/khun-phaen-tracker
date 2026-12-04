@@ -25,6 +25,8 @@ export async function startTestServices() {
       if (url.pathname.startsWith('/discord/')) {
         if (req.headers.authorization!=='Bot test-bot-token')return reply(401,{code:0});
         if(url.pathname==='/discord/applications/@me')return reply(200,{id:'555555555555555555'});
+        const activity=url.pathname.match(/^\/discord\/applications\/555555555555555555\/activity-instances\/(i-retro-[ab])$/);
+        if(activity)return reply(200,{instance_id:activity[1],users:['discord-host','discord-guest']});
         const input=JSON.parse(bytes);
         if(url.pathname==='/discord/users/@me/channels')return input.recipient_id.endsWith('000')?reply(403,{code:50007}):reply(200,{id:`9${input.recipient_id}`});
         discord.push({channel:url.pathname.split('/')[3],...input});return reply(200,{id:'1'});

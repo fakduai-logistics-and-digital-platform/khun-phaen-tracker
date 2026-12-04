@@ -57,3 +57,10 @@ export async function discordAuthCode() {
   });
   return code;
 }
+
+export type DiscordActivityProof = { instance_id: string; code: string };
+
+export async function discordActivityProof(): Promise<DiscordActivityProof> {
+  const sdk = await discordSdk();
+  return { instance_id: sdk.instanceId, code: await discordAuthCode() };
+}

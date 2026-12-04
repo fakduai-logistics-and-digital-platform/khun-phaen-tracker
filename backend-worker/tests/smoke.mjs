@@ -101,6 +101,35 @@ await request(`/api/workspaces/${workspace.id}/assignees/${member.id}`,'DELETE',
 assert.equal((await request(`/api/workspaces/${workspace.id}/tasks`,'GET',undefined,outsider)).status,403);
 assert.equal((await request('/api/retros','GET',undefined,outsider)).status,200,'retros are not tied to a workspace');
 assert.equal((await request('/api/retros','GET')).status,401,'signed-out users cannot read retros');
+// Activity join authorizes a Discord participant without requiring a Khun Phaen account.
+const activityJoin='/api/public/retros/discord-join';
+const activityProof={instance_id:'i-retro-a',code:'discord-guest'};
+assert.equal((await request(activityJoin,'POST',activityProof)).status,404);
+r=await request('/api/retros','POST',{
+  title:'Discord Retro',columns:[{title:'Ideas',color:'blue'}],
+  discord_activity:{...activityProof,code:'discord-host'},
+},outsider);
+assert.equal(r.status,200,JSON.stringify(r.body));
+const activityBoard=r.body;
+assert.equal((await request(activityJoin,'POST',{...activityProof,code:'not-a-participant'})).status,403);
+assert.equal((await request(activityJoin,'POST',{...activityProof,instance_id:'i-retro-b'})).status,404);
+r=await request(activityJoin,'POST',activityProof);
+assert.equal(r.status,200,JSON.stringify(r.body));
+assert.deepEqual(r.body,{id:activityBoard.id,key:activityBoard.share_key});
+const activityPath=`/api/public/retros/${r.body.id}`;
+const activityKey=`?key=${r.body.key}`;
+const activityGuest={'X-Retro-Guest':crypto.randomUUID()};
+r=await request(`${activityPath}/cards${activityKey}`,'POST',{
+  column_id:activityBoard.columns[0].id,text:'Anonymous Discord idea',
+},undefined,activityGuest);
+assert.equal(r.status,200,JSON.stringify(r.body));
+r=await request(`/api/retros/${activityBoard.id}`,'GET',undefined,outsider);
+assert.equal(r.body.cards[0].text,'Anonymous Discord idea');
+assert.equal(r.body.cards[0].author,undefined);
+assert.equal(r.body.cards[0].mine,false);
+await request(`/api/retros/${activityBoard.id}`,'PATCH',{settings:{allow_guests:false}},outsider);
+assert.equal((await request(activityJoin,'POST',activityProof)).status,409);
+assert.equal((await request(activityPath+activityKey,'GET',undefined,undefined,activityGuest)).status,403);
 assert.equal((await request(rt,'DELETE',undefined,outsider)).status,200,'the host can delete');
 r=await request('/api/retros','POST',{title:'Admin cleanup',columns:[{title:'A',color:'blue'}]},outsider);
 assert.equal((await request(`/api/retros/${r.body.id}`,'DELETE',undefined,admin)).status,200);

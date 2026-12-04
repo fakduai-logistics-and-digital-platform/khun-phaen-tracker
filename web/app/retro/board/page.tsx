@@ -46,18 +46,19 @@ function BoardPage() {
   const { user, loading } = useAuth();
   const retroId = params.get("id");
   const key = params.get("key");
+  const guestMode = params.get("mode") === "guest";
 
   if (!retroId) return <Notice message={t("retro__not_found")} />;
-  if (loading) return <WorkspaceLoading />;
-  // Signed-in people use their account so their cards stay theirs across devices; others join with the link.
-  if (user) return <Board key={`member:${retroId}`} retroId={retroId} access={{ mode: "member" }} />;
-  if (key) return <Board key={`guest:${retroId}`} retroId={retroId} access={{ mode: "guest", key }} />;
-  return <Notice message={t("retro__link_invalid")} signIn />;
+  if (loading && !guestMode) return <WorkspaceLoading />;
+  if (guestMode || !user) {
+    if (!key) return <Notice message={t("retro__link_invalid")} signIn={!guestMode} />;
+    return <Board key={`guest:${retroId}:${key}`} retroId={retroId} access={{ mode: "guest", key }} />;
+  }
+  return <Board key={`member:${retroId}`} retroId={retroId} access={{ mode: "member" }} />;
 }
 
 /** A retro board on its own page, open to members and to guests holding the share link. */
 export default function RetroBoardPage() {
-  const { t } = useI18n();
   const { user } = useAuth();
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -67,7 +68,6 @@ export default function RetroBoardPage() {
             <AppLogo className="size-7" />
             Khun Phaen
           </Link>
-          {!user && <span className="text-sm text-muted-foreground">· {t("retro__guest_badge")}</span>}
           <div className="ms-auto flex items-center gap-2">
             <LanguagePicker />
             <ThemeSwitch />

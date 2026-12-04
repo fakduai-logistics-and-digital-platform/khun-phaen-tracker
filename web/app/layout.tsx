@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { lineSeed } from "./fonts";
 import { AppProviders } from "@/components/app-providers";
+import { PAGES_SITE_URL } from "@/lib/base-path";
 import { DISCORD_BOOT_SCRIPT } from "@/lib/discord/boot-script";
 import { PALETTE_INIT_SCRIPT } from "@/lib/palette";
 
@@ -9,7 +10,7 @@ import { PALETTE_INIT_SCRIPT } from "@/lib/palette";
 export const dynamic = "force-static";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://fakduai-logistics-and-digital-platform.github.io/khun-phaen-tracker/"),
+  metadataBase: new URL(PAGES_SITE_URL),
   title: "Khun Phaen — ระบบจัดการงาน",
   description: "Khun Phaen คือระบบจัดการงานสำหรับทีม จัดการงาน, sprint, test cases และอื่นๆ",
   openGraph: {

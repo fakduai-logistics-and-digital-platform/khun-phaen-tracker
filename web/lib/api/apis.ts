@@ -1,4 +1,4 @@
-import { viaDiscord } from "@/lib/discord/activity";
+import { type DiscordActivityProof, viaDiscord } from "@/lib/discord/activity";
 import { apiFetch as fetch } from "./api-fetch";
 
 export const API_BASE_URL = viaDiscord(process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:3002/api");
@@ -1261,6 +1261,13 @@ export const api = {
     create: (retro: Record<string, unknown>): Promise<Response> => api.retros._send("", "POST", retro),
     hosts: (): Promise<Response> => api.retros._send("/hosts", "GET"),
     realtimeTicket: (): Promise<Response> => api.retros._send("/realtime-ticket", "POST", {}),
+    joinActivity: (proof: DiscordActivityProof): Promise<Response> =>
+      fetch(`${API_BASE_URL}/public/retros/discord-join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "omit",
+        body: JSON.stringify(proof),
+      }),
     get: (retroId: string): Promise<Response> => api.retros._send(`/${retroId}`, "GET"),
     update: (retroId: string, patch: Record<string, unknown>): Promise<Response> =>
       api.retros._send(`/${retroId}`, "PATCH", patch),
@@ -1280,6 +1287,7 @@ export const api = {
       return fetch(`${API_BASE_URL}/public/retros/${retroId}${path}?key=${encodeURIComponent(key)}`, {
         method,
         headers,
+        credentials: "omit",
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     },

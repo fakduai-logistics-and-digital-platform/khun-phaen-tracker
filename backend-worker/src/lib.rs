@@ -192,6 +192,9 @@ pub(crate) async fn route(req: &mut Request, env: &Env) -> Result<Response> {
             return http::ok(json!({"success":true}));
         }
     }
+    if path == "/api/public/retros/discord-join" && req.method() == Method::Post {
+        return retros::join_activity(req, env).await;
+    }
     if parts.len() >= 4 && parts[1] == "public" && parts[2] == "retros" {
         return retros::public(req, env, &parts).await;
     }

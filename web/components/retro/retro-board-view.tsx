@@ -82,6 +82,7 @@ export function RetroBoardView({
               {open ? <LockOpen className="size-3" /> : <Lock className="size-3" />}
               {open ? t("retro__status_open") : t("retro__status_closed")}
             </Badge>
+            {guest && <Badge variant="outline">{t("retro__guest_badge")}</Badge>}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("retro__hosted_by", { name: board.host_name })} · {created}

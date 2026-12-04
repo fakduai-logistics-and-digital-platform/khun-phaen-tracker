@@ -91,6 +91,8 @@ The web app can run inside Discord. A verified Discord ID signs its owner in the
 - **Activities → URL Mappings:** root `/` and prefix `/khun-phaen-tracker` both target `<owner>.github.io/khun-phaen-tracker`; prefix `/kp-api` targets `api.khun-phaen.workers.dev`.
 - **OAuth2:** add the redirect URI `https://127.0.0.1` (required by Discord, unused), and copy the client secret into the GitHub secret `DISCORD_CLIENT_SECRET`.
 
+To run an anonymous Retro, the host launches the Activity in the Discord channel, signs in to Khun Phaen, and creates the Retro inside the Activity. When someone clicks **Join Activity**, Discord confirms that they belong to the same Activity instance and the app opens its latest board as a guest. Guests can contribute with their browser's anonymous participant identity. The host can turn guests off in the board settings.
+
 ## Importing MongoDB data
 
 `scripts/mongo-to-d1.mjs` turns a MongoDB export into SQL for an **empty** D1 database with migrations 0001-0004 applied. It reads files only and never connects to MongoDB. Input is one file per collection: `<collection>.json` (EJSON array or NDJSON) or a DBX `<collection>.csv` export.

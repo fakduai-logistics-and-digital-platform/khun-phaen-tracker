@@ -6,11 +6,12 @@ import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { withBase } from "@/lib/base-path";
+import { PAGES_SITE_URL, withBase } from "@/lib/base-path";
+import { inDiscord } from "@/lib/discord/activity";
 import { retroBoardPath } from "@/lib/routes";
 import { useI18n } from "@/lib/i18n";
 
-/** Link and QR code to this board. Anyone with the link can join, even without an account. */
+/** Link and QR code to this board, using guest access when the host allows it. */
 export function RetroShareDialog({
   retroId,
   shareKey,
@@ -27,7 +28,13 @@ export function RetroShareDialog({
   const { t } = useI18n();
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState(false);
-  const url = typeof window === "undefined" ? "" : `${window.location.origin}${withBase(retroBoardPath(retroId, shareKey))}`;
+  const path = guestsAllowed ? retroBoardPath(retroId, shareKey, "guest") : retroBoardPath(retroId);
+  const url =
+    typeof window === "undefined"
+      ? ""
+      : inDiscord
+        ? new URL(path.slice(1), PAGES_SITE_URL).href
+        : new URL(withBase(path), window.location.origin).href;
 
   useEffect(() => {
     if (!open || !url) return;
