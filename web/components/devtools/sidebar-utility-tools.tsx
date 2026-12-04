@@ -13,7 +13,9 @@ import {
   Palette,
   PenTool,
   Regex,
+  Ruler,
   SquareTerminal,
+  SwatchBook,
   Table,
   Type,
   Wrench,
@@ -126,6 +128,8 @@ export function SidebarUtilityTools() {
   ];
   const design: UtilityItem[] = [
     { modal: "contrastChecker", icon: Contrast, label: t("contrastChecker__title") },
+    { modal: "colorTokens", icon: SwatchBook, label: t("colorTokens__title") },
+    { modal: "unitConverter", icon: Ruler, label: t("unitConverter__title") },
     { modal: "thaiPlaceholder", icon: Type, label: t("thaiPlaceholder__title") },
     { modal: "imageOptimizer", icon: ImageDown, label: t("imageOptimizer__title") },
   ];

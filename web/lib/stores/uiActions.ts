@@ -40,7 +40,9 @@ export type ModalName =
   | "encoderDecoder"
   | "contrastChecker"
   | "thaiPlaceholder"
-  | "imageOptimizer";
+  | "imageOptimizer"
+  | "unitConverter"
+  | "colorTokens";
 
 export type ModalState = {
   form: boolean;
@@ -70,6 +72,8 @@ export type ModalState = {
   contrastChecker: boolean;
   thaiPlaceholder: boolean;
   imageOptimizer: boolean;
+  unitConverter: boolean;
+  colorTokens: boolean;
 };
 
 const initialModalState: ModalState = {
@@ -100,6 +104,8 @@ const initialModalState: ModalState = {
   contrastChecker: false,
   thaiPlaceholder: false,
   imageOptimizer: false,
+  unitConverter: false,
+  colorTokens: false,
 };
 
 export const modals = writable<ModalState>(initialModalState);

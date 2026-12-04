@@ -8,6 +8,7 @@ import { destroyNotifications, initNotifications } from "@/lib/stores/notificati
 import { createUIActions, modals, type ModalName } from "@/lib/stores/uiActions";
 import { ApiTester } from "./api-tester";
 import { BookmarkManager } from "./bookmark-manager";
+import { ColorTokens } from "./color-tokens";
 import { ContrastChecker } from "./contrast-checker";
 import { CsvJsonViewer } from "./csv-json-viewer";
 import { DiffChecker } from "./diff-checker";
@@ -18,6 +19,7 @@ import { JsonYamlConverter } from "./json-yaml-converter";
 import { QuickNotes } from "./quick-notes";
 import { RegexTester } from "./regex-tester";
 import { ThaiPlaceholder } from "./thai-placeholder";
+import { UnitConverter } from "./unit-converter";
 import { WhiteboardModal } from "./whiteboard-modal";
 
 const ui = createUIActions();
@@ -74,6 +76,8 @@ export function DevToolsHost() {
       {open.contrastChecker && <ContrastChecker onClose={close("contrastChecker")} />}
       {open.thaiPlaceholder && <ThaiPlaceholder onClose={close("thaiPlaceholder")} />}
       {open.imageOptimizer && <ImageOptimizer onClose={close("imageOptimizer")} />}
+      {open.unitConverter && <UnitConverter onClose={close("unitConverter")} />}
+      {open.colorTokens && <ColorTokens onClose={close("colorTokens")} />}
       {open.whiteboard && (
         <WhiteboardModal
           onClose={close("whiteboard")}
