@@ -22,6 +22,20 @@ impl User {
             "profile":serde_json::from_str::<Value>(&self.profile).unwrap_or(json!({}))})
     }
 }
+/// Signs `user` in: stores a new session and answers with its bearer token.
+pub async fn start_session(db: &D1Database, user: &User) -> Result<Response> {
+    let token = format!("{}{}", db::id(), db::id());
+    db::run(
+        db,
+        "INSERT INTO sessions(token_hash,user_id,expires_at) VALUES (?,?,?)",
+        &[digest(&token).into(), user.id.clone().into(), (db::now() + 604800).into()],
+    )
+    .await?;
+    let mut output = user.public();
+    output["success"] = json!(true);
+    output["token"] = json!(token);
+    http::ok(output)
+}
 pub fn digest(value: &str) -> String {
     format!("{:x}", Sha256::digest(value.as_bytes()))
 }
@@ -143,21 +157,7 @@ pub async fn handle_account(env: &Env, mut req: Request) -> Result<Response> {
                     return http::error(401, "Invalid email or password");
                 }
                 let user = user.ok_or_else(|| Error::RustError("Missing user".into()))?;
-                let token = format!("{}{}", db::id(), db::id());
-                db::run(
-                    &db,
-                    "INSERT INTO sessions(token_hash,user_id,expires_at) VALUES (?,?,?)",
-                    &[
-                        digest(&token).into(),
-                        user.id.clone().into(),
-                        (db::now() + 604800).into(),
-                    ],
-                )
-                .await?;
-                let mut output = user.public();
-                output["success"] = json!(true);
-                output["token"] = json!(token);
-                http::ok(output)
+                start_session(&db, &user).await
             }
             "/invite" => {
                 let exists: Option<Value> =

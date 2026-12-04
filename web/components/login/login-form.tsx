@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, HardDrive } from "lucide-react";
@@ -29,7 +29,9 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api/apis";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { inDiscord } from "@/lib/discord/activity";
 import { useI18n } from "@/lib/i18n";
+import { DiscordSignIn } from "./discord-sign-in";
 import {
   TURNSTILE_SITE_KEY,
   TurnstileWidget,
@@ -49,6 +51,9 @@ export function LoginForm() {
   const [serverDown, setServerDown] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const turnstile = useRef<TurnstileHandle>(null);
+  // Decided after mount so the first render matches the static HTML.
+  const [framed, setFramed] = useState(false);
+  useEffect(() => setFramed(inDiscord), []);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -83,6 +88,8 @@ export function LoginForm() {
   const passwordToggleLabel = showPassword
     ? t("login__hide_password")
     : t("login__show_password");
+
+  if (framed) return <DiscordSignIn />;
 
   return (
     <Card>

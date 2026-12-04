@@ -359,11 +359,18 @@ try {
  await tick();
  await waitFor(async()=>(await sent()).length===baseline+2,'mention direct message');
  assert.match((await sent()).at(-1).content,/mentioned you in “Message me”/);
+ // The Activity signs in only the account that proved it owns the Discord ID. The mock treats the code as that ID.
+ const activity=code=>request('/api/auth/discord/activity','POST',{code},null);
+ const framed=await activity('222222222222222222');
+ assert.equal(framed.status,200,JSON.stringify(framed.data));assert.equal(framed.data.id,messager.id);
+ assert.equal((await ok('/api/auth/me','GET',undefined,framed.data.token)).id,messager.id);
+ assert.equal((await activity('444444444444444444')).data.reason,'not_linked');
  await ok('/api/auth/discord','PATCH',{enabled:false},messager.token);
  await ok(`${p}/tasks`,'POST',{title:'Muted',start_date:today,assignee_ids:[messagerWorker.id]});
  await ok('/api/auth/discord','PATCH',{enabled:true},messager.token);
  await ok('/api/auth/me','PUT',{discord_id:'333333333333333333'},messager.token);
  assert.equal((await discordStatus()).verified,false);
+ assert.equal((await activity('333333333333333333')).data.reason,'not_linked','an unproven ID cannot sign in');
  await ok(`${p}/tasks`,'POST',{title:'Changed ID',start_date:today,assignee_ids:[messagerWorker.id]});
  await tick();await new Promise(r=>setTimeout(r,200));
  assert.equal((await sent()).length,baseline+2,'muted or unverified recipients get nothing');

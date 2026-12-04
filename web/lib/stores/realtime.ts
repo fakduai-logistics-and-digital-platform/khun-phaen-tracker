@@ -1,4 +1,5 @@
 /** Backend events over hibernating Durable Object WebSockets. No peer sync or queued writes. */
+import { viaDiscord } from "@/lib/discord/activity";
 import { writable } from "@/lib/store";
 import { API_BASE_URL, api } from "@/lib/api/apis";
 import { readCache } from "@/lib/api/api-read-cache-db";
@@ -20,7 +21,9 @@ let currentRoom: string | null = null;
 let generation = 0;
 let dropped = false;
 let onChange: ((payload: any) => void) | undefined;
-const WS_BASE = process.env.NEXT_PUBLIC_WS_URL || API_BASE_URL.replace(/^http/, "ws").replace(/\/api\/?$/, "/ws");
+const WS_BASE = viaDiscord(
+  process.env.NEXT_PUBLIC_WS_URL || API_BASE_URL.replace(/^http/, "ws").replace(/\/api\/?$/, "/ws"),
+);
 
 export function connectRealtime(roomCode: string, callback?: (payload: any) => void): void {
   if (currentRoom === roomCode && socket?.readyState === WebSocket.OPEN) {

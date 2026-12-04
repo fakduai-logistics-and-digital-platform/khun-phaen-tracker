@@ -5,4 +5,6 @@ RUSTFS_ACCESS_KEY=
 RUSTFS_SECRET_KEY=
 # Optional: enables Discord direct messages for assignments and mentions.
 DISCORD_BOT_TOKEN=
+# Optional: enables signing in from the Discord Activity.
+DISCORD_CLIENT_SECRET=
 STORAGE_URL=http://127.0.0.1:9000

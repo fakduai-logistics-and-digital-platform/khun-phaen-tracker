@@ -1,6 +1,7 @@
+import { viaDiscord } from "@/lib/discord/activity";
 import { apiFetch as fetch } from "./api-fetch";
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:3002/api";
+export const API_BASE_URL = viaDiscord(process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:3002/api");
 
 /**
  * Clean API Module for centralized HTTP connections
@@ -1316,6 +1317,12 @@ export const api = {
       }),
   },
   discord: {
+    activityLogin: (code: string): Promise<Response> =>
+      fetch(`${API_BASE_URL}/auth/discord/activity`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      }),
     status: (): Promise<Response> =>
       fetch(`${API_BASE_URL}/auth/discord`, { headers: api.data._headers(), credentials: "include" }),
     sendCode: (locale: string): Promise<Response> =>

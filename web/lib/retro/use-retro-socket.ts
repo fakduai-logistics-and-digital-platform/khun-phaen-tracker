@@ -1,9 +1,12 @@
 "use client";
 
+import { viaDiscord } from "@/lib/discord/activity";
 import { useEffect, useRef } from "react";
 import { api, API_BASE_URL } from "@/lib/api/apis";
 
-const WS_BASE = process.env.NEXT_PUBLIC_WS_URL || API_BASE_URL.replace(/^http/, "ws").replace(/\/api\/?$/, "/ws");
+const WS_BASE = viaDiscord(
+  process.env.NEXT_PUBLIC_WS_URL || API_BASE_URL.replace(/^http/, "ws").replace(/\/api\/?$/, "/ws"),
+);
 const RETRY_MS = 3000;
 
 /**

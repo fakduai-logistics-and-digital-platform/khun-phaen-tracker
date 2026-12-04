@@ -16,8 +16,15 @@ export async function startTestServices() {
       if (url.pathname==='/__test/fail-put') {putCountdown=JSON.parse(bytes).after;return reply(200,{});}
       if (url.pathname==='/__test/fail-webhook') {webhookFailures=1;return reply(200,{});}
       if (url.pathname==='/hook') {if(webhookFailures-- >0)return reply(429,{});webhooks.push(JSON.parse(bytes));return reply(204,'');}
+      if (url.pathname==='/discord/oauth2/token') {
+        const form=new URLSearchParams(bytes.toString());
+        if(form.get('client_id')!=='555555555555555555'||form.get('client_secret')!=='test-client-secret'||form.get('grant_type')!=='authorization_code')return reply(400,{});
+        return reply(200,{access_token:`access-${form.get('code')}`});
+      }
+      if (url.pathname==='/discord/users/@me') return reply(200,{id:req.headers.authorization.replace('Bearer access-','')});
       if (url.pathname.startsWith('/discord/')) {
         if (req.headers.authorization!=='Bot test-bot-token')return reply(401,{code:0});
+        if(url.pathname==='/discord/applications/@me')return reply(200,{id:'555555555555555555'});
         const input=JSON.parse(bytes);
         if(url.pathname==='/discord/users/@me/channels')return input.recipient_id.endsWith('000')?reply(403,{code:50007}):reply(200,{id:`9${input.recipient_id}`});
         discord.push({channel:url.pathname.split('/')[3],...input});return reply(200,{id:'1'});

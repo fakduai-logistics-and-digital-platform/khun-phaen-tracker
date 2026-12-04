@@ -1,4 +1,4 @@
-//! The two Discord REST calls a bot needs to send a direct message. No Gateway connection is involved.
+//! Discord REST calls for direct messages and Activity sign-in. No Gateway connection is involved.
 use crate::http;
 use serde_json::{json, Value};
 use worker::*;
@@ -18,7 +18,11 @@ pub enum Outcome {
 }
 
 pub fn token(env: &Env) -> Option<String> {
-    env.secret("DISCORD_BOT_TOKEN")
+    secret(env, "DISCORD_BOT_TOKEN")
+}
+
+pub fn secret(env: &Env, name: &str) -> Option<String> {
+    env.secret(name)
         .ok()
         .map(|s| s.to_string().trim().to_owned())
         .filter(|s| !s.is_empty())
@@ -34,7 +38,14 @@ fn classify(status: u16, code: i64, retry_after: Option<f64>) -> Outcome {
     }
 }
 
-async fn post(env: &Env, token: &str, path: &str, body: Value) -> std::result::Result<Value, Outcome> {
+pub enum Auth<'a> {
+    Bot(&'a str),
+    Bearer(&'a str),
+    /// The OAuth token exchange authenticates in its form body.
+    Form,
+}
+
+pub async fn call(env: &Env, method: Method, path: &str, auth: Auth<'_>, body: Option<String>) -> std::result::Result<Value, Outcome> {
     // The override exists for local tests only; production leaves it unset.
     let base = Some(http::setting(env, "DISCORD_API_URL"))
         .filter(|s| !s.is_empty())
@@ -42,17 +53,20 @@ async fn post(env: &Env, token: &str, path: &str, body: Value) -> std::result::R
     let app_url = http::setting(env, "APP_URL");
     let request = || -> Result<Request> {
         let headers = Headers::new();
-        headers.set("Content-Type", "application/json")?;
-        headers.set("Authorization", &format!("Bot {token}"))?;
+        let form = matches!(auth, Auth::Form);
+        headers.set("Content-Type", if form { "application/x-www-form-urlencoded" } else { "application/json" })?;
+        match auth {
+            Auth::Bot(token) => headers.set("Authorization", &format!("Bot {token}"))?,
+            Auth::Bearer(token) => headers.set("Authorization", &format!("Bearer {token}"))?,
+            Auth::Form => {}
+        }
         headers.set("User-Agent", &format!("DiscordBot ({app_url}, 1.0)"))?;
-        Request::new_with_init(
-            &format!("{base}{path}"),
-            RequestInit::new()
-                .with_method(Method::Post)
-                .with_headers(headers)
-                .with_redirect(RequestRedirect::Manual)
-                .with_body(Some(body.to_string().into())),
-        )
+        let mut init = RequestInit::new();
+        init.with_method(method).with_headers(headers).with_redirect(RequestRedirect::Manual);
+        if let Some(body) = body {
+            init.with_body(Some(body.into()));
+        }
+        Request::new_with_init(&format!("{base}{path}"), &init)
     };
     let request = request().map_err(|_| Outcome::Failed)?;
     let mut response = Fetch::Request(request).send().await.map_err(|_| Outcome::Failed)?;
@@ -69,6 +83,10 @@ async fn post(env: &Env, token: &str, path: &str, body: Value) -> std::result::R
     } else {
         Err(classify(status, value["code"].as_i64().unwrap_or(0), value["retry_after"].as_f64().or(retry_after)))
     }
+}
+
+async fn post(env: &Env, token: &str, path: &str, body: Value) -> std::result::Result<Value, Outcome> {
+    call(env, Method::Post, path, Auth::Bot(token), Some(body.to_string())).await
 }
 
 pub async fn direct_message(env: &Env, token: &str, user: &str, channel: Option<&str>, content: &str) -> Outcome {

@@ -12,6 +12,7 @@ mod comments;
 mod db;
 mod discord;
 mod discord_api;
+mod discord_login;
 mod discord_message;
 mod documents;
 mod file_urls;
@@ -233,6 +234,9 @@ pub(crate) async fn route(req: &mut Request, env: &Env) -> Result<Response> {
         && req.url()?.query_pairs().any(|(k, _)| k == "sig")
     {
         return storage::forward(req, env, parts.get(2).copied().unwrap_or_default()).await;
+    }
+    if path == "/api/auth/discord/activity" && req.method() == Method::Post {
+        return discord_login::activity(req, env).await;
     }
     let Some(user) = auth::authenticate(req, env).await? else {
         return http::error(401, "Not logged in");

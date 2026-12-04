@@ -1,5 +1,6 @@
 "use client";
 
+import { cookieFlags } from "@/lib/discord/activity";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api/apis";
 import { authLoading as authLoadingStore, user as userStore } from "@/lib/stores/auth";
@@ -54,7 +55,7 @@ export function persistUser(u: User) {
 }
 
 function clearSession() {
-  document.cookie = `${TOKEN_COOKIE}=; path=/; max-age=0; samesite=Lax`;
+  document.cookie = `${TOKEN_COOKIE}=; path=/; max-age=0; ${cookieFlags()}`;
   for (const key of ["user_email", "user_id", "user_uuid", "user_role", "user_discord_id", "user_profile"]) {
     localStorage.removeItem(key);
   }
@@ -116,7 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signIn = useCallback((token: string, next: User) => {
-    document.cookie = `${TOKEN_COOKIE}=${token}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=Lax`;
+    document.cookie = `${TOKEN_COOKIE}=${token}; path=/; max-age=${60 * 60 * 24 * 7}; ${cookieFlags()}`;
     persistUser(next);
     setUser(next);
     setLoading(false);

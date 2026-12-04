@@ -1,6 +1,7 @@
 "use client";
 
 import { ThemeProvider } from "next-themes";
+import { DiscordActivity } from "@/components/discord/discord-activity";
 import { AuthProvider } from "@/lib/auth/auth-provider";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeBridge } from "@/lib/stores/theme";
@@ -19,6 +20,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     >
       <I18nProvider>
         <AuthProvider>
+          <DiscordActivity />
           <PageStoreSync />
           <ThemeBridge />
           {children}

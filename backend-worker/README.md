@@ -83,6 +83,14 @@ With a `DISCORD_BOT_TOKEN` secret, the bot messages people when they are assigne
 - Messages are queued in D1 with the notification and sent by the one-minute cron. Ones already read in the app are skipped.
 - `APP_URL` in `wrangler.jsonc` is the base of the links in messages.
 
+## Discord Activity
+
+The web app can run inside Discord. A verified Discord ID signs its owner in there, which needs the `DISCORD_CLIENT_SECRET` secret as well as the bot token. In the Developer Portal:
+
+- **Activities → Settings:** enable Activities.
+- **Activities → URL Mappings:** root `/` and prefix `/khun-phaen-tracker` both target `<owner>.github.io/khun-phaen-tracker`; prefix `/kp-api` targets `api.khun-phaen.workers.dev`.
+- **OAuth2:** add the redirect URI `https://127.0.0.1` (required by Discord, unused), and copy the client secret into the GitHub secret `DISCORD_CLIENT_SECRET`.
+
 ## Importing MongoDB data
 
 `scripts/mongo-to-d1.mjs` turns a MongoDB export into SQL for an **empty** D1 database with migrations 0001-0004 applied. It reads files only and never connects to MongoDB. Input is one file per collection: `<collection>.json` (EJSON array or NDJSON) or a DBX `<collection>.csv` export.
