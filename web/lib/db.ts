@@ -26,10 +26,8 @@ import { user as userStore } from "./stores/auth";
 import {
   getAssignmentIds,
   getUserDisplayName,
-  ingestAssignmentNotification,
   resolveRecipientUserIds,
   saveNotificationForRecipients,
-  setCurrentUserAssigneeIds,
   type AssignmentNotificationMeta,
 } from "./stores/notifications";
 
@@ -288,7 +286,6 @@ export async function addTask(task: Omit<Task, "id" | "created_at">): Promise<Ta
   const notification = await buildTaskAssignmentNotification(newTask, getAssignmentIds(newTask.assignee_ids || []));
   if (notification) {
     void saveNotificationForRecipients(notification);
-    ingestAssignmentNotification(notification);
   }
   return newTask;
 }
@@ -345,7 +342,6 @@ export async function updateTask(id: string | number, updates: Partial<Task>): P
     const notification = await buildTaskAssignmentNotification(taskFromServer, assignmentIds);
     if (notification) {
       void saveNotificationForRecipients(notification);
-      ingestAssignmentNotification(notification);
     }
   }
   return taskFromServer;
@@ -749,13 +745,6 @@ export async function getAssignees(forceRefresh = false): Promise<Assignee[]> {
   const fetched = (data.assignees || []).map(docToAssignee);
   _assigneesCache = fetched;
   _lastAssigneeFetch = now;
-  const currentUser = get(userStore);
-  if (currentUser) {
-    const myAssignee = fetched.find(
-      (a: Assignee) => a.user_id && (a.user_id === currentUser.id || a.user_id === currentUser.user_id),
-    );
-    if (myAssignee?.id) setCurrentUserAssigneeIds([String(myAssignee.id)]);
-  }
   return fetched;
 }
 

@@ -149,7 +149,8 @@ try {
  await ok('/api/notifications/read-all','POST',{},dev.token);
  assert.ok((await ok('/api/notifications','GET',undefined,dev.token)).notifications.every(n=>n.read_at));
  const self=(await ok(`${p}/tasks`,'POST',{title:'Self assignment',start_date:today,assignee_ids:[devWorker.id]},dev.token)).task;
- assert.ok(!(await ok('/api/notifications','GET',undefined,dev.token)).notifications.some(n=>n.source_id===self.id));
+ // The bell lists self-assignments too, so the server owns them like any other.
+ assert.equal((await ok('/api/notifications','GET',undefined,dev.token)).notifications.filter(n=>n.source_id===self.id).length,1);
  console.log('PASS: personal Durable Object notifications, dedupe, server-owned recipients, read/delete and reconnect');
 
  // Test suite/case/run contracts, QA/developer roles, public views and workspace-safe nested references.
@@ -359,6 +360,10 @@ try {
  await tick();
  await waitFor(async()=>(await sent()).length===baseline+2,'mention direct message');
  assert.match((await sent()).at(-1).content,/mentioned you in “Message me”/);
+ await ok(`${p}/tasks`,'POST',{title:'My own work',start_date:today,assignee_ids:[messagerWorker.id]},messager.token);
+ await tick();
+ await waitFor(async()=>(await sent()).length===baseline+3,'self-assignment direct message');
+ assert.match((await sent()).at(-1).content,/assigned you the task “My own work”/);
  // The Activity signs in only the account that proved it owns the Discord ID. The mock treats the code as that ID.
  const activity=code=>request('/api/auth/discord/activity','POST',{code},null);
  const framed=await activity('222222222222222222');
@@ -373,7 +378,7 @@ try {
  assert.equal((await activity('333333333333333333')).data.reason,'not_linked','an unproven ID cannot sign in');
  await ok(`${p}/tasks`,'POST',{title:'Changed ID',start_date:today,assignee_ids:[messagerWorker.id]});
  await tick();await new Promise(r=>setTimeout(r,200));
- assert.equal((await sent()).length,baseline+2,'muted or unverified recipients get nothing');
+ assert.equal((await sent()).length,baseline+3,'muted or unverified recipients get nothing');
  console.log('PASS: Discord ID verification, assignment and mention messages, opt-out and ID changes');
  }
 

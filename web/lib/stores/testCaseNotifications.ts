@@ -4,10 +4,8 @@ import { user } from "@/lib/stores/auth";
 import {
   getAssignmentIds,
   getUserDisplayName,
-  ingestAssignmentNotification,
   resolveRecipientUserIds,
   saveNotificationForRecipients,
-  setCurrentUserAssigneeIds,
   type AssignmentNotificationMeta,
 } from "@/lib/stores/notifications";
 
@@ -27,10 +25,6 @@ export function broadcastTestCaseAssignment(input: TestCaseNotificationInput) {
   if (assignmentIds.length === 0) return;
   const recipientUserIds = resolveRecipientUserIds(input.assignees, assignmentIds);
   const actor = get(user);
-  const myAssignee = input.assignees.find(
-    (a) => a.user_id && (a.user_id === actor?.id || a.user_id === actor?.user_id),
-  );
-  if (myAssignee?.id) setCurrentUserAssigneeIds([String(myAssignee.id)]);
   const notification: AssignmentNotificationMeta | undefined =
     assignmentIds.length > 0
       ? {
@@ -49,6 +43,5 @@ export function broadcastTestCaseAssignment(input: TestCaseNotificationInput) {
 
   if (notification) {
     void saveNotificationForRecipients(notification);
-    ingestAssignmentNotification(notification);
   }
 }

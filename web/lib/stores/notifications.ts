@@ -5,7 +5,6 @@ import { base } from "@/lib/env";
 import { derived, get, writable } from "@/lib/store";
 import type { Assignee } from "@/lib/types";
 import { user, type User } from "@/lib/stores/auth";
-import { dataChanged } from "@/lib/stores/realtime";
 import { api } from "@/lib/api/apis";
 
 export type NotificationSourceType = "task" | "test_case";
@@ -42,14 +41,8 @@ export type AppNotification = {
 };
 
 const notifications = writable<AppNotification[]>([]);
-let unsubscribeRealtime: (() => void) | null = null;
 let unsubscribeUser: (() => void) | null = null;
 let activeUserKey = "";
-let currentUserAssigneeIds = new Set<string>();
-
-export function setCurrentUserAssigneeIds(ids: string[]) {
-  currentUserAssigneeIds = new Set(ids.map(String));
-}
 
 export const notificationItems = notifications;
 export const unreadNotificationCount = derived(notifications, ($items) => $items.filter((item) => !item.readAt).length);
@@ -98,18 +91,6 @@ export function getAssignmentIds(
         .filter((id) => id !== "unassigned" && !previous.has(id)),
     ),
   );
-}
-
-export function shouldCreateNotification(meta: AssignmentNotificationMeta, currentUser: User | null): boolean {
-  if (!currentUser) return false;
-  const userIds = [currentUser.id, currentUser.user_id].filter(Boolean).map(String);
-  // Primary: match via user_id linked on assignee record
-  if (meta.recipient_user_ids.some((id) => userIds.includes(String(id)))) return true;
-  // Fallback: match via assignee ID (for assignees without user_id linked)
-  if (currentUserAssigneeIds.size > 0) {
-    return meta.assignment_ids.some((id) => currentUserAssigneeIds.has(String(id)));
-  }
-  return false;
 }
 
 export function buildNotification(
@@ -165,13 +146,6 @@ export function initNotifications() {
         // Hydrate from DB in background
         void syncFromDb();
       }
-    });
-  }
-
-  if (!unsubscribeRealtime) {
-    unsubscribeRealtime = dataChanged.subscribe((event) => {
-      const meta = event?.data?._notification as AssignmentNotificationMeta | undefined;
-      if (meta) ingestAssignmentNotification(meta);
     });
   }
 }
@@ -232,20 +206,15 @@ export async function saveNotificationForRecipients(meta: AssignmentNotification
   if (!browser) return;
   try {
     await api.userNotifications.create(meta);
+    // The server decides who is notified; the bell shows only what it stored.
+    await syncFromDb();
   } catch {
-    // Silently fail — real-time WebSocket still delivers to online users
+    // Silently fail — offline or server unavailable
   }
 }
 
-export function ingestAssignmentNotification(meta: AssignmentNotificationMeta) {
-  if (!shouldCreateNotification(meta, get(user))) return;
-  upsertNotification(buildNotification(meta));
-}
-
 export function destroyNotifications() {
-  unsubscribeRealtime?.();
   unsubscribeUser?.();
-  unsubscribeRealtime = null;
   unsubscribeUser = null;
 }
 
@@ -290,13 +259,6 @@ export async function deleteNotification(id: string): Promise<void> {
 export function clearNotificationsForTest() {
   notifications.set([]);
   activeUserKey = "";
-}
-
-function upsertNotification(notification: AppNotification) {
-  updateStored((items) => {
-    if (items.some((item) => item.id === notification.id)) return items;
-    return [notification, ...items].slice(0, 100);
-  });
 }
 
 function updateStored(updater: (items: AppNotification[]) => AppNotification[]) {

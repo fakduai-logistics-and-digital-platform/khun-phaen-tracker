@@ -52,13 +52,12 @@ pub async fn plan(env: &Env, actor: &User, value: &Value, kind: &str) -> Result<
         if existing.iter().any(|r| r.user_id == *user) {
             continue;
         }
-        if *user != actor.id {
-            let notification_id = db::id();
-            let meta = json!({"id":notification_id,"source_type":if kind=="tasks"{"task"}else{"test_case"},"source_id":id,"source_title":if kind=="tasks"{&value["title"]}else{&value["name"]},"workspace_id":workspace,"suite_id":value.get("suite_id"),"assignment_ids":ids,"recipient_user_ids":active,"actor_user_id":actor.id,"actor_name":records::display_name(actor),"created_at":value["updated_at"]});
-            plan.statements.push(db::statement(&db,"INSERT INTO notifications(id,recipient_user_id,workspace_id,payload,created_at) SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM assignment_deliveries WHERE document_id=? AND user_id=?)",&[notification_id.clone().into(),user.clone().into(),workspace.into(),meta.to_string().into(),http::text(value,"updated_at").into(),id.into(),user.clone().into()])?);
-            plan.statements.push(discord::job_statement(&db, &notification_id)?);
-            plan.recipients.push(user.clone());
-        }
+        // Self-assignments are included: the bell lists them, and direct messages follow the bell.
+        let notification_id = db::id();
+        let meta = json!({"id":notification_id,"source_type":if kind=="tasks"{"task"}else{"test_case"},"source_id":id,"source_title":if kind=="tasks"{&value["title"]}else{&value["name"]},"workspace_id":workspace,"suite_id":value.get("suite_id"),"assignment_ids":ids,"recipient_user_ids":active,"actor_user_id":actor.id,"actor_name":records::display_name(actor),"created_at":value["updated_at"]});
+        plan.statements.push(db::statement(&db,"INSERT INTO notifications(id,recipient_user_id,workspace_id,payload,created_at) SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM assignment_deliveries WHERE document_id=? AND user_id=?)",&[notification_id.clone().into(),user.clone().into(),workspace.into(),meta.to_string().into(),http::text(value,"updated_at").into(),id.into(),user.clone().into()])?);
+        plan.statements.push(discord::job_statement(&db, &notification_id)?);
+        plan.recipients.push(user.clone());
         plan.statements.push(db::statement(
             &db,
             "INSERT OR IGNORE INTO assignment_deliveries(document_id,user_id) VALUES(?,?)",
