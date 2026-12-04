@@ -15,6 +15,8 @@
     "STORAGE_BUCKET": "khunphaen-assets",
     "STORAGE_REGION": "us-east-1",
     "COOKIE_SECURE": "true",
+    // Public address of the web app, used for links in Discord direct messages; empty sends no link
+    "APP_URL": "https://fakduai-logistics-and-digital-platform.github.io/khun-phaen-tracker",
     // Workzy API base (Hono routes live under /api/v1); empty disables the Workzy work-time card
     "WORKZY_API_URL": "https://workzy-api.pinto-thai.workers.dev/api/v1"
   },

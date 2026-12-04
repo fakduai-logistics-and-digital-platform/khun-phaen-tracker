@@ -1315,6 +1315,31 @@ export const api = {
         credentials: "include",
       }),
   },
+  discord: {
+    status: (): Promise<Response> =>
+      fetch(`${API_BASE_URL}/auth/discord`, { headers: api.data._headers(), credentials: "include" }),
+    sendCode: (locale: string): Promise<Response> =>
+      fetch(`${API_BASE_URL}/auth/discord/code`, {
+        method: "POST",
+        headers: api.data._headers(true),
+        credentials: "include",
+        body: JSON.stringify({ locale }),
+      }),
+    verify: (code: string): Promise<Response> =>
+      fetch(`${API_BASE_URL}/auth/discord/verify`, {
+        method: "POST",
+        headers: api.data._headers(true),
+        credentials: "include",
+        body: JSON.stringify({ code }),
+      }),
+    setEnabled: (enabled: boolean): Promise<Response> =>
+      fetch(`${API_BASE_URL}/auth/discord`, {
+        method: "PATCH",
+        headers: api.data._headers(true),
+        credentials: "include",
+        body: JSON.stringify({ enabled }),
+      }),
+  },
   apiKeys: {
     list: (): Promise<Response> =>
       fetch(`${API_BASE_URL}/auth/api-keys`, { headers: api.data._headers(), credentials: "include" }),

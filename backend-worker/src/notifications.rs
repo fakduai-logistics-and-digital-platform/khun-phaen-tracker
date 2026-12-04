@@ -1,5 +1,5 @@
 //! Assignment notifications are created from committed domain data, never client-supplied recipients.
-use crate::{auth::User, db, http, realtime, records, workspaces};
+use crate::{auth::User, db, discord, http, realtime, records, workspaces};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use worker::*;
@@ -55,7 +55,8 @@ pub async fn plan(env: &Env, actor: &User, value: &Value, kind: &str) -> Result<
         if *user != actor.id {
             let notification_id = db::id();
             let meta = json!({"id":notification_id,"source_type":if kind=="tasks"{"task"}else{"test_case"},"source_id":id,"source_title":if kind=="tasks"{&value["title"]}else{&value["name"]},"workspace_id":workspace,"suite_id":value.get("suite_id"),"assignment_ids":ids,"recipient_user_ids":active,"actor_user_id":actor.id,"actor_name":records::display_name(actor),"created_at":value["updated_at"]});
-            plan.statements.push(db::statement(&db,"INSERT INTO notifications(id,recipient_user_id,workspace_id,payload,created_at) SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM assignment_deliveries WHERE document_id=? AND user_id=?)",&[notification_id.into(),user.clone().into(),workspace.into(),meta.to_string().into(),http::text(value,"updated_at").into(),id.into(),user.clone().into()])?);
+            plan.statements.push(db::statement(&db,"INSERT INTO notifications(id,recipient_user_id,workspace_id,payload,created_at) SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM assignment_deliveries WHERE document_id=? AND user_id=?)",&[notification_id.clone().into(),user.clone().into(),workspace.into(),meta.to_string().into(),http::text(value,"updated_at").into(),id.into(),user.clone().into()])?);
+            plan.statements.push(discord::job_statement(&db, &notification_id)?);
             plan.recipients.push(user.clone());
         }
         plan.statements.push(db::statement(
@@ -130,8 +131,9 @@ pub async fn mention_plan(
         plan.statements.push(db::statement(
             &db,
             "INSERT INTO notifications(id,recipient_user_id,workspace_id,payload,created_at) VALUES(?,?,?,?,?)",
-            &[id.into(), recipient.user_id.clone().into(), workspace.into(), meta.to_string().into(), now.clone().into()],
+            &[id.clone().into(), recipient.user_id.clone().into(), workspace.into(), meta.to_string().into(), now.clone().into()],
         )?);
+        plan.statements.push(discord::job_statement(&db, &id)?);
         plan.recipients.push(recipient.user_id);
     }
     Ok(plan)
@@ -146,7 +148,7 @@ pub async fn deliver(env: &Env, users: &[String]) {
         .await;
     }
 }
-const ACCESS:&str="EXISTS(SELECT 1 FROM workspaces w WHERE w.id=n.workspace_id AND (w.owner_id=n.recipient_user_id OR EXISTS(SELECT 1 FROM workspace_members m WHERE m.workspace_id=w.id AND m.user_id=n.recipient_user_id) OR EXISTS(SELECT 1 FROM documents a WHERE a.workspace_id=w.id AND a.kind='assignees' AND json_extract(a.payload,'$.user_id')=n.recipient_user_id)))";
+pub(crate) const ACCESS:&str="EXISTS(SELECT 1 FROM workspaces w WHERE w.id=n.workspace_id AND (w.owner_id=n.recipient_user_id OR EXISTS(SELECT 1 FROM workspace_members m WHERE m.workspace_id=w.id AND m.user_id=n.recipient_user_id) OR EXISTS(SELECT 1 FROM documents a WHERE a.workspace_id=w.id AND a.kind='assignees' AND json_extract(a.payload,'$.user_id')=n.recipient_user_id)))";
 pub async fn handle(req: &mut Request, env: &Env, user: &User, parts: &[&str]) -> Result<Response> {
     let db = env.d1("DB")?;
     if parts.len() == 2 && req.method() == Method::Get {

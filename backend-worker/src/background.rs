@@ -53,6 +53,9 @@ impl DurableObject for Scheduler {
     async fn fetch(&self, _req: Request) -> Result<Response> {
         crate::schedules::enqueue_due(&self.env).await?;
         crate::schedules::deliver_due(&self.env).await?;
+        if crate::discord::deliver_due(&self.env).await.is_err() {
+            console_error!("Discord delivery failed; queued messages remain for retry");
+        }
         cleanup(&self.env).await?;
         // Bounded operational metadata; never scan or delete the MongoDB database.
         let db = self.env.d1("DB")?;

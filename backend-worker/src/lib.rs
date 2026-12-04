@@ -10,6 +10,9 @@ pub use background::Scheduler;
 mod cascades;
 mod comments;
 mod db;
+mod discord;
+mod discord_api;
+mod discord_message;
 mod documents;
 mod file_urls;
 mod http;
@@ -249,6 +252,9 @@ pub(crate) async fn route(req: &mut Request, env: &Env) -> Result<Response> {
     }
     if parts.get(1) == Some(&"auth") && parts.get(2) == Some(&"api-keys") {
         return api_keys::handle(req, env, &user, &parts).await;
+    }
+    if parts.get(1) == Some(&"auth") && parts.get(2) == Some(&"discord") {
+        return discord::handle(req, env, &user, &parts).await;
     }
     if path == "/api/auth/me" && req.method() == Method::Get {
         return http::ok(user.public());

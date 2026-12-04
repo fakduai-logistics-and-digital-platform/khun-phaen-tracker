@@ -27,7 +27,7 @@ try {
   const base = `http://127.0.0.1:${port}`;
   try { await fetch(`${base}/health`); throw new Error(`Port ${port} is in use`); }
   catch (error) { if (!error.cause) throw error; }
-  service = spawn(wrangler, ['dev', '--port', String(port), '--persist-to', state,'--test-scheduled','--var',`NOTIFICATION_WEBHOOK_ORIGIN:${mocks.url}`], {
+  service = spawn(wrangler, ['dev', '--port', String(port), '--persist-to', state,'--test-scheduled','--var',`NOTIFICATION_WEBHOOK_ORIGIN:${mocks.url}`,'--var',`DISCORD_API_URL:${mocks.url}/discord`,'--var','DISCORD_BOT_TOKEN:test-bot-token'], {
     cwd: join(root, 'backend-worker'), stdio: ['ignore', 'pipe', 'pipe'],
   });
   // Do not print Wrangler startup output: future versions may include local binding values.

@@ -5,17 +5,23 @@ const mac = (key, text) => createHmac('sha256', key).update(text).digest();
 const encode = value => encodeURIComponent(value).replace(/[!'()*]/g,c=>`%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 const xml = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 export async function startTestServices() {
-  const secret=randomBytes(32).toString('hex'); const files=new Map(); const webhooks=[];
+  const secret=randomBytes(32).toString('hex'); const files=new Map(); const webhooks=[]; const discord=[];
   let putCountdown=0,webhookFailures=0,aiCalls=0,signatureFailures=0;
   const server=createServer(async(req,res)=>{
     try {
       const chunks=[];for await (const chunk of req) chunks.push(chunk);
       const bytes=Buffer.concat(chunks);const url=new URL(req.url,'http://localhost');
       const reply=(code,body,type='application/json')=>{res.writeHead(code,{'content-type':type});res.end(typeof body==='string'||Buffer.isBuffer(body)?body:JSON.stringify(body));};
-      if (url.pathname==='/__test/state') return reply(200,{files:[...files.keys()],webhooks,aiCalls,signatureFailures});
+      if (url.pathname==='/__test/state') return reply(200,{files:[...files.keys()],webhooks,discord,aiCalls,signatureFailures});
       if (url.pathname==='/__test/fail-put') {putCountdown=JSON.parse(bytes).after;return reply(200,{});}
       if (url.pathname==='/__test/fail-webhook') {webhookFailures=1;return reply(200,{});}
       if (url.pathname==='/hook') {if(webhookFailures-- >0)return reply(429,{});webhooks.push(JSON.parse(bytes));return reply(204,'');}
+      if (url.pathname.startsWith('/discord/')) {
+        if (req.headers.authorization!=='Bot test-bot-token')return reply(401,{code:0});
+        const input=JSON.parse(bytes);
+        if(url.pathname==='/discord/users/@me/channels')return input.recipient_id.endsWith('000')?reply(403,{code:50007}):reply(200,{id:`9${input.recipient_id}`});
+        discord.push({channel:url.pathname.split('/')[3],...input});return reply(200,{id:'1'});
+      }
       if (url.pathname.startsWith('/ai/')) {
         if (req.headers.authorization!=='Bearer test-ai-key')return reply(401,{});
         aiCalls++;

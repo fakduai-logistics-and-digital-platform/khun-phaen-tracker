@@ -64,6 +64,7 @@ npm run worker:smoke                          # end-to-end API smoke test
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | repository variable (Pages build) | Shows the Turnstile widget on the login form |
 | `TURNSTILE_SECRET_KEY` | Worker secret (`wrangler secret put`) | Verifies the Turnstile token on login; no secret means no check |
 | `CLOUDFLARE_API_TOKEN` | repository secret | Used by `deploy-backend.yml` |
+| `DISCORD_BOT_TOKEN` | repository secret | Enables Discord direct messages; `deploy-backend.yml` copies it to the Worker |
 
 See [backend-worker/README.md](backend-worker/README.md) for the Turnstile test keys and the remaining Worker secrets.
 

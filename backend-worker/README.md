@@ -74,6 +74,15 @@ npx wrangler secret put TURNSTILE_SECRET_KEY
 
 For local testing, Cloudflare's dummy keys always pass: site key `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`.
 
+## Discord direct messages
+
+With a `DISCORD_BOT_TOKEN` secret, the bot messages people when they are assigned a task or test case or mentioned in a comment. Without it the feature is off. The deploy workflow copies the GitHub secret of the same name to the Worker.
+
+- The bot only needs to share a server with its recipients; it needs no permissions, privileged intents or Gateway connection.
+- Each user saves a numeric Discord user ID on their profile and proves it with a code the bot sends. They can turn messages off there.
+- Messages are queued in D1 with the notification and sent by the one-minute cron. Ones already read in the app are skipped.
+- `APP_URL` in `wrangler.jsonc` is the base of the links in messages.
+
 ## Importing MongoDB data
 
 `scripts/mongo-to-d1.mjs` turns a MongoDB export into SQL for an **empty** D1 database with migrations 0001-0004 applied. It reads files only and never connects to MongoDB. Input is one file per collection: `<collection>.json` (EJSON array or NDJSON) or a DBX `<collection>.csv` export.

@@ -3,4 +3,6 @@ CONFIG_ENCRYPTION_KEY=
 INITIAL_SETUP_TOKEN=
 RUSTFS_ACCESS_KEY=
 RUSTFS_SECRET_KEY=
+# Optional: enables Discord direct messages for assignments and mentions.
+DISCORD_BOT_TOKEN=
 STORAGE_URL=http://127.0.0.1:9000

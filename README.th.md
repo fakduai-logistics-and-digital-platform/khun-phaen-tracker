@@ -62,6 +62,7 @@ npm run worker:smoke                          # smoke test API ครบวง�
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | repository variable (ตอน build Pages) | แสดง widget Turnstile ในฟอร์ม login |
 | `TURNSTILE_SECRET_KEY` | Worker secret (`wrangler secret put`) | ตรวจ token Turnstile ตอน login ถ้าไม่ตั้งจะไม่ตรวจ |
 | `CLOUDFLARE_API_TOKEN` | repository secret | ใช้โดย `deploy-backend.yml` |
+| `DISCORD_BOT_TOKEN` | repository secret | เปิดการแจ้งเตือนทางข้อความส่วนตัวของ Discord โดย `deploy-backend.yml` คัดลอกไปใส่ Worker |
 
 คีย์ทดสอบของ Turnstile และ secret อื่นของ Worker ดูที่ [backend-worker/README.md](backend-worker/README.md)
 

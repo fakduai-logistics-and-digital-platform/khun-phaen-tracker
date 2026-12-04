@@ -61,7 +61,7 @@ jobs:
       - name: Install worker-build
         run: cargo install worker-build --version 0.8.7 --locked
 
-      # Migrations run before the new code goes live; runtime secrets stay in Cloudflare and are not touched.
+      # Migrations run before the new code goes live. Apart from the ones synced below, Worker secrets live only in Cloudflare.
       - name: Apply D1 migrations and deploy
         uses: cloudflare/wrangler-action@v3
         with:
@@ -71,3 +71,16 @@ jobs:
           command: |
             d1 migrations apply khun-phaen --remote
             deploy
+
+      # An unset GitHub secret is skipped so it neither fails the deploy nor blanks the value already on the Worker.
+      - name: Sync Discord bot token to the Worker
+        working-directory: backend-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          if [ -z "$DISCORD_BOT_TOKEN" ]; then
+            echo "DISCORD_BOT_TOKEN is not set; skipping."
+            exit 0
+          fi
+          printf '%s' "$DISCORD_BOT_TOKEN" | npx --yes wrangler@4.158.0 secret put DISCORD_BOT_TOKEN

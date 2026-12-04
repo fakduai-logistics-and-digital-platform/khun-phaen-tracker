@@ -10,6 +10,7 @@ import { AuthenticatedLayout } from "@/components/layout/authenticated-layout";
 import { Header } from "@/components/layout/header";
 import { Main } from "@/components/layout/main";
 import { ProfileApiKeys } from "@/components/profile/profile-api-keys";
+import { ProfileDiscord } from "@/components/profile/profile-discord";
 import { ProfileIntegrations } from "@/components/profile/profile-integrations";
 import { ProfileForm, type ProfileFormValues } from "@/components/profile/profile-form";
 import { ProfileSummary } from "@/components/profile/profile-summary";
@@ -160,6 +161,8 @@ export default function ProfilePage() {
               onChange={setValue}
               onSubmit={() => void handleSubmit()}
             />
+
+            <ProfileDiscord savedId={user?.discord_id ?? ""} />
 
             <ProfileIntegrations />
 

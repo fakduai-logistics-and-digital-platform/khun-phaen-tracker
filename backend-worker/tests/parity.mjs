@@ -329,6 +329,47 @@ try {
  assert.equal((await request(`${p}/ai/tasks/generate`,'POST',{prompt:'No provider'})).status,503);
  console.log('PASS: AI settings, model lists, batched embeddings, generation, speech and disabled-provider behavior');
 
+ // Discord direct messages: proven ownership of the ID, queued delivery and opt-out.
+ {
+ const sent=async()=>(await (await fetch(mock+'/__test/state')).json()).discord;
+ const messager=await createUser('discord','Developer');
+ const messagerWorker=(await ok(`${p}/assignees`,'POST',{name:'Messager',user_id:messager.id})).assignee;
+ const discordStatus=()=>ok('/api/auth/discord','GET',undefined,messager.token);
+ await ok('/api/auth/me','PUT',{discord_id:'user#1234'},messager.token);
+ assert.equal((await request('/api/auth/discord/code','POST',{},messager.token)).data.reason,'invalid_id');
+ await ok('/api/auth/me','PUT',{discord_id:'111111111111111000'},messager.token);
+ assert.equal((await request('/api/auth/discord/code','POST',{},messager.token)).data.reason,'unreachable');
+ assert.equal((await request('/api/auth/discord/code','POST',{},messager.token)).status,429);
+ sql('UPDATE discord_links SET code_sent_at=0');
+ await ok('/api/auth/me','PUT',{discord_id:'222222222222222222'},messager.token);
+ await ok(`${p}/tasks`,'POST',{title:'Before verification',start_date:today,assignee_ids:[messagerWorker.id]});
+ await ok('/api/auth/discord/code','POST',{locale:'en'},messager.token);
+ const code=(await sent()).at(-1).content.match(/\*\*(\d{6})\*\*/)[1];
+ assert.equal((await request('/api/auth/discord/verify','POST',{code:code==='000000'?'111111':'000000'},messager.token)).data.reason,'wrong_code');
+ assert.equal((await ok('/api/auth/discord/verify','POST',{code},messager.token)).verified,true);
+ const baseline=(await sent()).length;
+ const dmTask=(await ok(`${p}/tasks`,'POST',{title:'Message me',start_date:today,assignee_ids:[messagerWorker.id]})).task;
+ await tick();
+ await waitFor(async()=>(await sent()).length===baseline+1,'assignment direct message');
+ const dm=(await sent()).at(-1);
+ assert.equal(dm.channel,'9222222222222222222');assert.deepEqual(dm.allowed_mentions,{parse:[]});
+ assert.match(dm.content,/assigned you the task “Message me”/);assert.ok(dm.content.includes(`id=${dmTask.id}`));
+ const form=new FormData();form.set('content','@Messager please look');
+ assert.equal((await fetch(`${base}${p}/tasks/${dmTask.id}/comments`,{method:'POST',headers:{Authorization:`Bearer ${admin}`},body:form})).status,200);
+ await tick();
+ await waitFor(async()=>(await sent()).length===baseline+2,'mention direct message');
+ assert.match((await sent()).at(-1).content,/mentioned you in “Message me”/);
+ await ok('/api/auth/discord','PATCH',{enabled:false},messager.token);
+ await ok(`${p}/tasks`,'POST',{title:'Muted',start_date:today,assignee_ids:[messagerWorker.id]});
+ await ok('/api/auth/discord','PATCH',{enabled:true},messager.token);
+ await ok('/api/auth/me','PUT',{discord_id:'333333333333333333'},messager.token);
+ assert.equal((await discordStatus()).verified,false);
+ await ok(`${p}/tasks`,'POST',{title:'Changed ID',start_date:today,assignee_ids:[messagerWorker.id]});
+ await tick();await new Promise(r=>setTimeout(r,200));
+ assert.equal((await sent()).length,baseline+2,'muted or unverified recipients get nothing');
+ console.log('PASS: Discord ID verification, assignment and mention messages, opt-out and ID changes');
+ }
+
  // Persisted event jobs, Thailand-time schedules, retries and cleanup under the local scheduled event.
  const schedule={enabled:true,days:[0,1,2,3,4,5,6],time:'09:00',notify_on_create:true,notify_on_status_change:['done'],discord_webhook_url:mock+'/hook',line_notify_token:''};
  assert.equal((await request(`${p}/notifications`,'PUT',schedule,dev.token)).status,403);
