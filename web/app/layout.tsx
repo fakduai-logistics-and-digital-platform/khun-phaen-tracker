@@ -9,8 +9,23 @@ import { PALETTE_INIT_SCRIPT } from "@/lib/palette";
 export const dynamic = "force-static";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://fakduai-logistics-and-digital-platform.github.io/khun-phaen-tracker/"),
   title: "Khun Phaen — ระบบจัดการงาน",
   description: "Khun Phaen คือระบบจัดการงานสำหรับทีม จัดการงาน, sprint, test cases และอื่นๆ",
+  openGraph: {
+    type: "website",
+    locale: "th_TH",
+    siteName: "Khun Phaen",
+    title: "Khun Phaen — ระบบจัดการงาน",
+    description: "ระบบจัดการงานสำหรับทีม จัดการงาน, sprint, test cases และอื่นๆ",
+    images: [{ url: "logo-light.svg", width: 340, height: 340, alt: "Khun Phaen" }],
+  },
+  twitter: {
+    card: "summary",
+    title: "Khun Phaen — ระบบจัดการงาน",
+    description: "ระบบจัดการงานสำหรับทีม จัดการงาน, sprint, test cases และอื่นๆ",
+    images: ["logo-light.svg"],
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
