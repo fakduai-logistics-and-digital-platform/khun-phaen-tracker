@@ -30,6 +30,7 @@ export interface WorkspaceViewsProps {
   onStatusChange?: (detail: { id: Id; status: Task["status"] }) => void;
   onPriorityChange?: (detail: { id: Id; priority: Task["priority"] }) => void;
   onEdit?: (task: Task) => void;
+  onAddTask?: (status: Task["status"]) => void;
   onDelete?: (id: Id) => void;
   onDuplicate?: (task: Task) => void;
   onDragState?: (detail: { dragging: boolean }) => void;
@@ -59,6 +60,7 @@ export function WorkspaceViews({
   onStatusChange,
   onPriorityChange,
   onEdit,
+  onAddTask,
   onDelete,
   onDuplicate,
   onDragState,
@@ -84,6 +86,7 @@ export function WorkspaceViews({
             {...paging}
             onMove={({ id, newStatus }) => onStatusChange?.({ id, status: newStatus })}
             onEdit={onEdit}
+            onAdd={onAddTask}
             onDelete={onDelete}
             onDragState={onDragState}
           />

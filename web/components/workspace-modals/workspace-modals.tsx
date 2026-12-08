@@ -37,6 +37,7 @@ type WorkspaceModalsProps = {
   newPageSize: number;
   editingMilestone?: Milestone | null;
 
+  newTaskStatus?: Task["status"];
   onAddTask?: (detail: Omit<Task, "created_at" | "id">) => void;
   onCancelEdit?: () => void;
   onAddAssignee?: (detail: { name: string; color: string }) => void;
@@ -77,6 +78,7 @@ export function WorkspaceModals(props: WorkspaceModalsProps) {
       <TaskForm
         show={!!modals.form}
         editingTask={props.editingTask}
+        newTaskStatus={props.newTaskStatus}
         assignees={props.assignees}
         isOwner={props.isOwner}
         projects={props.projectList}

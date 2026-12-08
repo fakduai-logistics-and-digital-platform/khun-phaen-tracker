@@ -99,6 +99,7 @@ export function useWorkspacePage() {
   const [assigneeGroups, setAssigneeGroups] = useState<AssigneeGroup[]>([]);
   const [qrExportTasks, setQrExportTasks] = useState<Task[]>([]);
   const [newPageSize, setNewPageSize] = useState(20);
+  const [newTaskStatus, setNewTaskStatus] = useState<Task["status"]>();
   const [filterPanelPos, setFilterPanelPos] = useState({ top: 0, left: 0 });
   const runId = useRef(0);
 
@@ -327,6 +328,7 @@ export function useWorkspacePage() {
   }, [modalState.filters, uiActions]);
 
   function cancelEdit() {
+    setNewTaskStatus(undefined);
     ws.editingTask.set(null);
     uiActions.closeModal("form");
     updateUrlTask(null);
@@ -350,6 +352,13 @@ export function useWorkspacePage() {
   function clearFilters() {
     ws.filters.set({ ...DEFAULT_FILTERS });
     clearSavedFilters();
+  }
+
+  function addTaskInStatus(status: Task["status"]) {
+    setNewTaskStatus(status);
+    ws.editingTask.set(null);
+    updateUrlTask(null);
+    uiActions.openModal("form");
   }
 
   function addTaskFromViewSelector() {
@@ -419,6 +428,8 @@ export function useWorkspacePage() {
     toggleMyTasksFilter,
     clearFilters,
     addTaskFromViewSelector,
+    addTaskInStatus,
+    newTaskStatus,
     openPageSize,
   };
 }

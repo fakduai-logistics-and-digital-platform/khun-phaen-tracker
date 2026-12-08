@@ -7,7 +7,6 @@ import {
   PointerSensor,
   DragOverlay,
   closestCorners,
-  useDroppable,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -15,30 +14,18 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { GripVertical } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { PaginationFooter } from "@/components/shared/pagination-footer";
-import { useI18n } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { columnSettings } from "@/lib/stores/columnSettings";
 import { currentWorkspaceShortName } from "@/lib/stores/workspace";
 import type { Task } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import { KanbanCard, KanbanCardView } from "./kanban-card";
+import { KanbanColumn, type ColumnStatus } from "./kanban-column";
 import { useFlipLayout } from "./use-flip-layout";
 
-type ColumnStatus = "todo" | "in-progress" | "in-test" | "tested" | "done";
 type Columns = Record<ColumnStatus, Task[]>;
 
 const COLUMN_ORDER: ColumnStatus[] = ["todo", "in-progress", "done", "in-test", "tested"];
-
-const COLUMN_STYLE: Record<ColumnStatus, { labelKey: string; dotClass: string }> = {
-  todo: { labelKey: "kanbanBoard__column_todo", dotClass: "border-2 border-muted-foreground/60" },
-  "in-progress": { labelKey: "kanbanBoard__column_in_progress", dotClass: "bg-primary" },
-  "in-test": { labelKey: "kanbanBoard__column_in_test", dotClass: "bg-warning" },
-  tested: { labelKey: "kanbanBoard__column_tested", dotClass: "bg-teal-500" },
-  done: { labelKey: "kanbanBoard__column_done", dotClass: "bg-success" },
-};
 
 function groupTasks(tasks: Task[]): Columns {
   const hasId = (t: Task) => t.id !== undefined && t.id !== null;
@@ -51,33 +38,6 @@ function groupTasks(tasks: Task[]): Columns {
   };
 }
 
-function KanbanColumn({ status, items, children }: { status: ColumnStatus; items: Task[]; children: React.ReactNode }) {
-  const { t } = useI18n();
-  const { setNodeRef } = useDroppable({ id: status });
-  const style = COLUMN_STYLE[status];
-
-  return (
-    <div className="flex min-w-65 flex-col gap-3">
-      <div className="flex items-center justify-between px-1">
-        <div className="flex items-center gap-2">
-          <span className={cn("size-2.5 shrink-0 rounded-full", style.dotClass)} />
-          <span className="text-sm font-semibold">{t(style.labelKey)}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Badge variant="outline" className="rounded-full tabular-nums">
-            {items.length}
-          </Badge>
-          <GripVertical className="size-4 text-muted-foreground" aria-hidden="true" />
-        </div>
-      </div>
-
-      <div ref={setNodeRef} className="flex min-h-75 flex-1 flex-col gap-3">
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export interface KanbanBoardProps {
   tasks?: Task[];
   currentPage?: number;
@@ -86,6 +46,7 @@ export interface KanbanBoardProps {
   pageSize?: number;
   onMove?: (detail: { id: string | number; newStatus: Task["status"] }) => void;
   onEdit?: (task: Task) => void;
+  onAdd?: (status: Task["status"]) => void;
   onDelete?: (id: string | number) => void;
   onDragState?: (detail: { dragging: boolean }) => void;
   onPageChange?: (page: number) => void;
@@ -100,6 +61,7 @@ export function KanbanBoard({
   pageSize = 20,
   onMove,
   onEdit,
+  onAdd,
   onDelete,
   onDragState,
   onPageChange,
@@ -212,9 +174,9 @@ export function KanbanBoard({
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        <div className="grid grid-cols-1 gap-6 overflow-x-auto pb-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="flex flex-col gap-3 overflow-x-auto pb-4 md:flex-row">
           {COLUMN_ORDER.map((status) => (
-            <KanbanColumn key={status} status={status} items={columns[status]}>
+            <KanbanColumn key={status} status={status} count={columns[status].length} onAdd={onAdd}>
               <SortableContext
                 items={columns[status].map((task) => String(task.id))}
                 strategy={verticalListSortingStrategy}

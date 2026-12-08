@@ -68,12 +68,14 @@ export const EMPTY_TASK_FORM_VALUES: TaskFormValues = {
 export function useTaskFormValues({
   show,
   editingTask,
+  newTaskStatus,
   assignees,
   isOwner,
   sprints,
 }: {
   show: boolean;
   editingTask: Task | null;
+  newTaskStatus?: Task["status"];
   assignees: Assignee[];
   isOwner: boolean;
   sprints: Sprint[];
@@ -83,8 +85,8 @@ export function useTaskFormValues({
   const [nextTaskNumber, setNextTaskNumber] = useState<number | null>(null);
   const [assigneeGroups, setAssigneeGroups] = useState<AssigneeGroup[]>([]);
 
-  const latest = useRef({ editingTask, assignees, isOwner, sprints, user });
-  latest.current = { editingTask, assignees, isOwner, sprints, user };
+  const latest = useRef({ editingTask, newTaskStatus, assignees, isOwner, sprints, user });
+  latest.current = { editingTask, newTaskStatus, assignees, isOwner, sprints, user };
 
   const initKey = show ? `${editingTask?.id ?? "new"}:${editingTask?.created_at ?? ""}` : "closed";
 
@@ -106,6 +108,7 @@ export function useTaskFormValues({
       }
       setValues({
         ...EMPTY_TASK_FORM_VALUES,
+        status: latest.current.newTaskStatus || EMPTY_TASK_FORM_VALUES.status,
         project: defaults.project || "",
         date: today(),
         category: defaults.category || "งานหลัก",

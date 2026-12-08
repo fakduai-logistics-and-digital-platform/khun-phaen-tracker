@@ -23,6 +23,7 @@ import { useTaskFormValues } from "./use-task-form-values";
 export function TaskForm({
   show = false,
   editingTask = null,
+  newTaskStatus,
   assignees = [],
   projects = [],
   sprints = [],
@@ -35,6 +36,8 @@ export function TaskForm({
 }: {
   show?: boolean;
   editingTask?: Task | null;
+  /** Preselected status for a new task, such as the board column it was added from. */
+  newTaskStatus?: Task["status"];
   assignees?: Assignee[];
   projects?: Project[];
   sprints?: Sprint[];
@@ -52,6 +55,7 @@ export function TaskForm({
   const { values, patch, nextTaskNumber, assigneeGroups } = useTaskFormValues({
     show,
     editingTask,
+    newTaskStatus,
     assignees,
     isOwner,
     sprints,

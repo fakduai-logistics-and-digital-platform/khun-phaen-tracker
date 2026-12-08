@@ -173,6 +173,7 @@ export default function WorkspacePage() {
               onTaskUpdate={(detail) => void taskActions.handleTaskUpdate(ev(detail))}
               onStatusChange={(detail) => void taskActions.handleStatusChange(ev(detail))}
               onPriorityChange={(detail) => void taskActions.handlePriorityChange(ev(detail))}
+              onAddTask={isMyTasksWorkspace ? undefined : page.addTaskInStatus}
               onEdit={page.openTaskPage}
               onDuplicate={(task) => void taskActions.handleDuplicateTask(task)}
               onDelete={(id) => void taskActions.handleDeleteTask(ev(id))}
@@ -212,6 +213,7 @@ export default function WorkspacePage() {
               newPageSize={page.newPageSize}
               editingMilestone={page.editingMilestone}
               assigneeGroups={page.assigneeGroups}
+              newTaskStatus={page.newTaskStatus}
               onAddTask={(detail) => void taskActions.handleAddTask(ev(detail))}
               onCancelEdit={page.cancelEdit}
               onAddAssignee={(detail) => void taskActions.handleAddAssignee(ev(detail))}
