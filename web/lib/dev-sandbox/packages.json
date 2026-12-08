@@ -401,8 +401,8 @@
           "sha256": "03efd0b29f7f38deb10a9ccb54f56e19683eb7ac27eb1f347e6dbd2e59ea000d"
         },
         {
-          "file": "nginx-1.30.8-r1.apk",
-          "sha256": "e4b8efa503cd833005dcc9266df2771f357ddb7629b6373e40f76b2d19feef10"
+          "file": "nginx-1.30.8-r2.apk",
+          "sha256": "06556e7dde42da3770fd74a4aa5b27c992ed5b575deb1282e7da7deb000a6c7f"
         }
       ]
     }
