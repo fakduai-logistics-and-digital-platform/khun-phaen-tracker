@@ -1035,6 +1035,14 @@ export const api = {
           body: JSON.stringify(payload),
         });
       },
+      updateAutomation: (id: string, automation: unknown[]): Promise<Response> => {
+        return fetch(`${API_BASE_URL}/test-cases/${id}/automation`, {
+          method: "PATCH",
+          headers: api.data._headers(true),
+          credentials: "include",
+          body: JSON.stringify({ automation }),
+        });
+      },
       updateStatus: (id: string, status: string): Promise<Response> => {
         return fetch(`${API_BASE_URL}/test-cases/${id}/status`, {
           method: "PATCH",

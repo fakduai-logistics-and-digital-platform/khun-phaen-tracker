@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
-/// One recorded browser step. The same JSON is stored on the test case (`automation`).
+/// One automation step: a recorded browser step or an API step. The same JSON is stored on the test case (`automation`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Action {
@@ -34,6 +35,37 @@ pub enum Action {
     Wait {
         ms: u64,
     },
+    Request {
+        method: String,
+        url: String,
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        headers: BTreeMap<String, String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        body: Option<String>,
+    },
+    ExpectStatus {
+        status: u16,
+    },
+    ExpectJson {
+        path: String,
+        #[serde(default)]
+        op: JsonOp,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        value: Option<String>,
+    },
+    Save {
+        name: String,
+        path: String,
+    },
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum JsonOp {
+    #[default]
+    Equals,
+    Contains,
+    Exists,
 }
 
 impl Action {
@@ -57,7 +89,30 @@ impl Action {
             Action::ExpectText { text } => format!("Expect text \"{text}\""),
             Action::ExpectUrl { contains } => format!("Expect URL to contain {contains}"),
             Action::Wait { ms } => format!("Wait {ms} ms"),
+            Action::Request { method, url, .. } => format!("{} {url}", method.to_uppercase()),
+            Action::ExpectStatus { status } => format!("Expect status {status}"),
+            Action::ExpectJson { path, op, value } => {
+                let value = value.as_deref().unwrap_or("");
+                match op {
+                    JsonOp::Equals => format!("Expect {path} to be \"{value}\""),
+                    JsonOp::Contains => format!("Expect {path} to contain \"{value}\""),
+                    JsonOp::Exists => format!("Expect {path} to exist"),
+                }
+            }
+            Action::Save { name, path } => format!("Save {path} as {name}"),
         }
+    }
+
+    /// API steps run without a browser; a case made only of them never starts Chrome.
+    pub fn needs_browser(&self) -> bool {
+        !matches!(
+            self,
+            Action::Request { .. }
+                | Action::ExpectStatus { .. }
+                | Action::ExpectJson { .. }
+                | Action::Save { .. }
+                | Action::Wait { .. }
+        )
     }
 }
 
@@ -119,5 +174,21 @@ mod tests {
         let parsed: Vec<Action> = serde_json::from_str(json).unwrap();
         assert_eq!(parsed.len(), 2);
         assert_eq!(serde_json::to_string(&parsed).unwrap(), json);
+    }
+
+    #[test]
+    fn reads_api_steps_with_defaults() {
+        let json = r#"[{"type":"request","method":"GET","url":"https://x.test"},{"type":"expect_json","path":"a"},{"type":"expect_status","status":201}]"#;
+        let parsed: Vec<Action> = serde_json::from_str(json).unwrap();
+        assert_eq!(
+            parsed[1],
+            Action::ExpectJson {
+                path: "a".into(),
+                op: JsonOp::Equals,
+                value: None
+            }
+        );
+        assert!(parsed.iter().all(|a| !a.needs_browser()));
+        assert!(Action::Goto { url: "x".into() }.needs_browser());
     }
 }

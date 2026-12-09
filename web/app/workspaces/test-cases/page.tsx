@@ -370,6 +370,7 @@ export default function TestCasesPage() {
               onUpdateFixed={(v) => actions.updateFixed(selectedCase, v)}
               onUpdateAssignDev={(v) => actions.updateAssignDev(selectedCase, v)}
               onUpdateAssignTester={(v) => actions.updateAssignTester(selectedCase, v)}
+              onAutomationSaved={(steps) => data.patchTestCase(selectedCase.id, { automation: steps })}
               onOpenAttachment={lightbox.openLightbox}
             />
           )}

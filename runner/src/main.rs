@@ -2,6 +2,7 @@ mod actions;
 mod api;
 mod browser;
 mod config;
+mod http_steps;
 mod runner;
 mod tui;
 
@@ -12,7 +13,7 @@ use clap::{Parser, Subcommand};
 #[command(
     name = "kp-runner",
     version,
-    about = "Record and replay browser tests for Khun Phaen Tracker"
+    about = "Record and replay browser and API tests for Khun Phaen Tracker"
 )]
 struct Cli {
     #[command(subcommand)]

@@ -22,8 +22,13 @@ export type TestCaseAttachment = {
 
 export type TestCasePriority = "high" | "medium" | "low";
 
+export type BrowserActionType = "goto" | "click" | "fill" | "select" | "press" | "expect_text" | "expect_url" | "wait";
+export type ApiActionType = "request" | "expect_status" | "expect_json" | "save";
+export type JsonCheck = "equals" | "contains" | "exists";
+
+/** One automation step, browser or API, in the JSON shape kp-runner reads. */
 export type AutomationAction = {
-  type: "goto" | "click" | "fill" | "select" | "press" | "expect_text" | "expect_url" | "wait";
+  type: BrowserActionType | ApiActionType;
   url?: string;
   selector?: string;
   text?: string | null;
@@ -31,6 +36,13 @@ export type AutomationAction = {
   key?: string;
   contains?: string;
   ms?: number;
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+  status?: number;
+  path?: string;
+  op?: JsonCheck;
+  name?: string;
 };
 
 export type TestCase = {

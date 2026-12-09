@@ -1,6 +1,7 @@
 use crate::{
     actions::{push_merged, Action},
     config::Config,
+    http_steps::HttpSteps,
 };
 use anyhow::{anyhow, bail, Context, Result};
 use chromiumoxide::{
@@ -199,6 +200,7 @@ async fn perform(page: &Page, action: &Action, config: &Config) -> Result<()> {
             }
         }
         Action::Wait { ms } => sleep(Duration::from_millis(*ms)).await,
+        other => bail!("{} is not a browser step", other.describe()),
     }
     Ok(())
 }
@@ -209,22 +211,43 @@ pub struct Outcome {
     pub screenshot: Option<std::path::PathBuf>,
 }
 
-/// Plays one case in a fresh page with cleared cookies; failure carries the step that broke and a screenshot.
-pub async fn play(session: &Session, actions: &[Action], config: &Config, label: &str) -> Outcome {
-    let page = match session.browser.new_page("about:blank").await {
-        Ok(p) => p,
-        Err(e) => {
-            return Outcome {
-                passed: false,
-                message: format!("browser error: {e}"),
-                screenshot: None,
+/// Plays one case: browser steps in a fresh page with cleared cookies, API steps with a fresh cookie jar.
+/// A failure carries the step that broke, and a screenshot when a page was open.
+pub async fn play(
+    session: Option<&Session>,
+    actions: &[Action],
+    config: &Config,
+    label: &str,
+) -> Outcome {
+    let failed = |message: String| Outcome {
+        passed: false,
+        message,
+        screenshot: None,
+    };
+    let mut http = match HttpSteps::new() {
+        Ok(h) => h,
+        Err(e) => return failed(format!("could not prepare API requests: {e}")),
+    };
+    let page = match session {
+        Some(session) if actions.iter().any(Action::needs_browser) => {
+            match session.browser.new_page("about:blank").await {
+                Ok(p) => {
+                    let _ = p.execute(ClearBrowserCookiesParams::default()).await;
+                    Some(p)
+                }
+                Err(e) => return failed(format!("browser error: {e}")),
             }
         }
+        _ => None,
     };
-    let _ = page.execute(ClearBrowserCookiesParams::default()).await;
     let mut failure = None;
     for (index, action) in actions.iter().enumerate() {
-        if let Err(e) = perform(&page, action, config).await {
+        let result = match (&page, action.needs_browser()) {
+            (_, false) => http.perform(action, config).await,
+            (Some(page), true) => perform(page, action, config).await,
+            (None, true) => Err(anyhow!("the browser is not running")),
+        };
+        if let Err(e) = result {
             failure = Some(format!("Step {} ({}): {e}", index + 1, action.describe()));
             break;
         }
@@ -235,34 +258,38 @@ pub async fn play(session: &Session, actions: &[Action], config: &Config, label:
             message: "passed".into(),
             screenshot: None,
         },
-        Some(message) => {
-            let shot = page
-                .screenshot(
-                    ScreenshotParams::builder()
-                        .format(CaptureScreenshotFormat::Png)
-                        .build(),
-                )
-                .await
-                .ok()
-                .and_then(|bytes| {
-                    let dir = std::env::temp_dir().join("kp-runner");
-                    std::fs::create_dir_all(&dir).ok()?;
-                    let file = dir.join(format!(
-                        "{}.png",
-                        label.replace(|c: char| !c.is_alphanumeric(), "_")
-                    ));
-                    std::fs::write(&file, bytes).ok()?;
-                    Some(file)
-                });
-            Outcome {
-                passed: false,
-                message,
-                screenshot: shot,
-            }
-        }
+        Some(message) => Outcome {
+            passed: false,
+            message,
+            screenshot: match &page {
+                Some(page) => screenshot(page, label).await,
+                None => None,
+            },
+        },
     };
-    let _ = page.close().await;
+    if let Some(page) = page {
+        let _ = page.close().await;
+    }
     outcome
+}
+
+async fn screenshot(page: &Page, label: &str) -> Option<std::path::PathBuf> {
+    let bytes = page
+        .screenshot(
+            ScreenshotParams::builder()
+                .format(CaptureScreenshotFormat::Png)
+                .build(),
+        )
+        .await
+        .ok()?;
+    let dir = std::env::temp_dir().join("kp-runner");
+    std::fs::create_dir_all(&dir).ok()?;
+    let file = dir.join(format!(
+        "{}.png",
+        label.replace(|c: char| !c.is_alphanumeric(), "_")
+    ));
+    std::fs::write(&file, bytes).ok()?;
+    Some(file)
 }
 
 #[cfg(test)]
@@ -325,13 +352,13 @@ mod tests {
         replay.push(Action::ExpectText {
             text: "Welcome ann@example.com".into(),
         });
-        let ok = play(&session, &replay, &config, "TC-1").await;
+        let ok = play(Some(&session), &replay, &config, "TC-1").await;
         assert!(ok.passed, "{}", ok.message);
 
         replay.push(Action::ExpectText {
             text: "Never shown".into(),
         });
-        let bad = play(&session, &replay, &config, "TC-1-fail").await;
+        let bad = play(Some(&session), &replay, &config, "TC-1-fail").await;
         assert!(!bad.passed);
         assert!(bad.message.contains("Never shown"), "{}", bad.message);
         assert!(bad.screenshot.is_some());

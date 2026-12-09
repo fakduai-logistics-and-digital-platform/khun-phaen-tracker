@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { fixedOptions, priorityOptions, statusOptions } from "./tc-options";
 import { TcHistoryButton } from "./tc-history";
-import type { AssigneeOption, SidebarTab, Suite, TestCase, TestCaseAttachment } from "./tc-types";
+import type { AssigneeOption, AutomationAction, SidebarTab, Suite, TestCase, TestCaseAttachment } from "./tc-types";
 import { StoredImage } from "@/components/shared/stored-image";
 import type { useTcDetail } from "./use-tc-detail";
 import { TcAutomationSection } from "./tc-automation-section";
@@ -124,6 +124,7 @@ export function TcDetailPanel({
   onUpdateFixed,
   onUpdateAssignDev,
   onUpdateAssignTester,
+  onAutomationSaved,
   onOpenAttachment,
 }: {
   testCase: TestCase;
@@ -143,6 +144,7 @@ export function TcDetailPanel({
   onUpdateFixed: (value: string) => void;
   onUpdateAssignDev: (value: string) => void;
   onUpdateAssignTester: (value: string) => void;
+  onAutomationSaved: (steps: AutomationAction[]) => void;
   onOpenAttachment: (attachments: TestCaseAttachment[], index: number) => void;
 }) {
   const { t } = useI18n();
@@ -272,7 +274,13 @@ export function TcDetailPanel({
                 readOnly={!detail.isEditingSteps}
               />
             </section>
-            <TcAutomationSection testNo={testCase.test_no} automation={testCase.automation} />
+            <TcAutomationSection
+              caseId={testCase.id}
+              testNo={testCase.test_no}
+              automation={testCase.automation}
+              canEdit={isAuthorized}
+              onSaved={onAutomationSaved}
+            />
           </>
         )}
 

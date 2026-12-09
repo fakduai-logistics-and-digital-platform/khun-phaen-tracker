@@ -53,7 +53,7 @@ const ws=`/api/workspaces/${workspace.id}`;
   assert.equal((await request(`${ws}/test-runs/${runId}`,'GET',undefined,runnerKey)).status,200);
   assert.equal((await request(`${ws}/test-cases`,'GET',undefined,runnerKey)).status,200);
   assert.equal((await request(`/api/test-cases/${caseId}`,'GET',undefined,runnerKey)).status,200);
-  const steps=[{type:'goto',url:'https://example.test'},{type:'expect_text',text:'Hi'}];
+  const steps=[{type:'goto',url:'https://example.test'},{type:'expect_text',text:'Hi'},{type:'request',method:'POST',url:'https://api.example.test/login',headers:{'Content-Type':'application/json'},body:'{"password":"{{secret:password}}"}'},{type:'expect_status',status:200},{type:'save',name:'token',path:'data.token'},{type:'expect_json',path:'data.user',op:'exists'}];
   r=await request(`/api/test-cases/${caseId}/automation`,'PATCH',{automation:steps},runnerKey);
   assert.equal(r.status,200,JSON.stringify(r.body));
   assert.deepEqual((await request(`/api/test-cases/${caseId}`,'GET',undefined,runnerKey)).body.automation,steps);

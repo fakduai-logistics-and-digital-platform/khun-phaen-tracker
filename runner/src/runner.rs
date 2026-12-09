@@ -1,4 +1,5 @@
 use crate::{
+    actions::Action,
     api::Api,
     browser::{play, Recording, Session},
     config::Config,
@@ -32,7 +33,8 @@ pub async fn execute_run(
     events: UnboundedSender<RunEvent>,
 ) -> Result<()> {
     let (_, cases) = api.run_cases(run_id).await?;
-    let session = Session::launch(headed).await?;
+    // Started on the first case with browser steps, so an API-only run never needs Chrome.
+    let mut session: Option<Session> = None;
     let (mut passed, mut failed, mut skipped) = (0, 0, 0);
     for (index, case) in cases.iter().enumerate() {
         let actions = match api.case_actions(&case.id).await {
@@ -51,7 +53,11 @@ pub async fn execute_run(
             continue;
         }
         let _ = events.send(RunEvent::Started(index));
-        let outcome = play(&session, &actions, config, &format!("TC-{}", case.test_no)).await;
+        if session.is_none() && actions.iter().any(Action::needs_browser) {
+            session = Some(Session::launch(headed).await?);
+        }
+        let label = format!("TC-{}", case.test_no);
+        let outcome = play(session.as_ref(), &actions, config, &label).await;
         let (status, note) = if outcome.passed {
             ("passed", None)
         } else {
@@ -81,7 +87,9 @@ pub async fn execute_run(
             message: outcome.message,
         });
     }
-    session.close().await;
+    if let Some(session) = session {
+        session.close().await;
+    }
     let _ = events.send(RunEvent::Done {
         passed,
         failed,

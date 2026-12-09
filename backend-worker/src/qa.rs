@@ -36,9 +36,15 @@ const AUTOMATION_ACTIONS: &[&str] = &[
     "expect_text",
     "expect_url",
     "wait",
+    "request",
+    "expect_status",
+    "expect_json",
+    "save",
 ];
 const MAX_AUTOMATION_ACTIONS: usize = 300;
 const MAX_AUTOMATION_FIELD: usize = 2000;
+const MAX_AUTOMATION_BODY: usize = 20_000;
+const MAX_AUTOMATION_HEADERS: usize = 30;
 pub async fn workspace(
     req: &mut Request,
     env: &Env,
@@ -466,12 +472,35 @@ fn invalid_automation(automation: &Value) -> Option<&'static str> {
             return Some("Unknown automation action type");
         }
         let too_long = action.as_object().is_some_and(|fields| {
-            fields
-                .values()
-                .any(|v| v.as_str().is_some_and(|t| t.len() > MAX_AUTOMATION_FIELD))
+            fields.iter().any(|(key, v)| {
+                let limit = if key == "body" {
+                    MAX_AUTOMATION_BODY
+                } else {
+                    MAX_AUTOMATION_FIELD
+                };
+                v.as_str().is_some_and(|t| t.len() > limit)
+            })
         });
         if too_long {
             return Some("Automation action field too long");
+        }
+        match &action["headers"] {
+            Value::Null => {}
+            Value::Object(headers) => {
+                if headers.len() > MAX_AUTOMATION_HEADERS {
+                    return Some("Too many request headers");
+                }
+                let bad = headers.iter().any(|(name, value)| {
+                    name.len() > 200
+                        || value
+                            .as_str()
+                            .is_none_or(|v| v.len() > MAX_AUTOMATION_FIELD)
+                });
+                if bad {
+                    return Some("Request headers must be short text values");
+                }
+            }
+            _ => return Some("Request headers must be an object"),
         }
     }
     None
@@ -662,4 +691,31 @@ fn task_notes(case: &Value) -> String {
         }
     }
     notes
+}
+
+#[cfg(test)]
+mod tests {
+    use super::invalid_automation;
+    use serde_json::json;
+
+    #[test]
+    fn accepts_api_steps_and_bounds_them() {
+        let ok = json!([
+            {"type":"request","method":"POST","url":"https://api.test/login","headers":{"Content-Type":"application/json"},"body":"{\"a\":1}"},
+            {"type":"expect_status","status":200},
+            {"type":"save","name":"token","path":"data.token"},
+            {"type":"expect_json","path":"data.user.name","op":"equals","value":"Ann"}
+        ]);
+        assert_eq!(invalid_automation(&ok), None);
+        let long_body =
+            json!([{"type":"request","method":"POST","url":"u","body":"x".repeat(5000)}]);
+        assert_eq!(invalid_automation(&long_body), None);
+        let huge_body =
+            json!([{"type":"request","method":"POST","url":"u","body":"x".repeat(30_000)}]);
+        assert!(invalid_automation(&huge_body).is_some());
+        let bad_headers = json!([{"type":"request","method":"GET","url":"u","headers":{"X":1}}]);
+        assert!(invalid_automation(&bad_headers).is_some());
+        let unknown = json!([{"type":"eval","js":"x"}]);
+        assert!(invalid_automation(&unknown).is_some());
+    }
 }

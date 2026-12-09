@@ -1,6 +1,6 @@
 # kp-runner
 
-Record a test case once in a browser, then replay it on your own computer. No code needed.
+Record a test case once in a browser, or describe its API calls, then replay it on your own computer. No code needed.
 It works on macOS and Windows and uses the Google Chrome or Microsoft Edge that is already installed.
 
 ## Install
@@ -45,6 +45,20 @@ A browser window opens. Do the test by hand and press Enter in the terminal when
 
 Without the TUI: `kp-runner record --case TC-12 --url https://example.com`
 
+## API steps
+
+API tests are not recorded. Open the case in the app, choose Edit API steps under Automation, and paste a
+`curl` command (in the browser dev tools: Network → right-click a request → Copy as cURL (bash)) or add steps by hand:
+
+- `request`: method, address, headers and body.
+- `expect_status`: the status code of the last response.
+- `expect_json`: a value in the last JSON response, by path such as `data.items[0].name`: equals, contains or exists.
+- `save`: keeps a value from the last response; later steps use it as `{{var:name}}`, for example
+  `Authorization: Bearer {{var:token}}`.
+
+`{{secret:name}}` works anywhere in a request, like in browser steps. Each case gets a fresh cookie jar.
+A case made only of API steps runs without opening a browser, and a case can mix both kinds.
+
 ## Run a test run
 
 Open a run, press `r`. Every case that has a recording runs in a fresh browser tab and its result is sent to the run.
@@ -56,8 +70,9 @@ Without the TUI: `kp-runner run --run <run id> [--headed]` (exit code 1 when any
 ## Stored format
 
 The recording is a list of steps saved on the test case as `automation`:
-`goto`, `click`, `fill`, `select`, `press`, `expect_text`, `expect_url`, `wait`.
-The server accepts at most 300 steps and 2000 characters per field.
+`goto`, `click`, `fill`, `select`, `press`, `expect_text`, `expect_url`, `wait`,
+`request`, `expect_status`, `expect_json` and `save`.
+The server accepts at most 300 steps, 2000 characters per field, 20000 characters per request body and 30 headers.
 
 ## Develop
 

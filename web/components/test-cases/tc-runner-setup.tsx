@@ -79,6 +79,7 @@ export function TcRunnerGuide() {
             </li>
             <li>{t("tc__setup_open")}</li>
             <li>{t("tc__setup_record")}</li>
+            <li>{t("tc__setup_api")}</li>
             <li>{t("tc__setup_run")}</li>
           </ol>
         </DialogContent>
