@@ -1,18 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Bug, ChevronLeft, Play, Trash2 } from "lucide-react";
 import { PropertySelect } from "@/components/task-detail/property-select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useI18n } from "@/lib/i18n";
+import { taskPath } from "@/lib/routes";
+import { useStore } from "@/lib/store";
+import { currentWorkspaceShortName } from "@/lib/stores/workspace";
+import type { Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { tOr } from "@/components/workspace/t-or";
 import { TcFailReasonDialog } from "./tc-fail-reason-dialog";
+import { TcRunRunner } from "./tc-run-runner";
+import { TcRunSummary } from "./tc-run-summary";
 import { RUN_CASE_STATUSES, RUN_ROW_TONE } from "./tc-options";
-import type { TestRunCaseDetail, TestRunDetail } from "./tc-types";
+import type { Suite, TestRun, TestRunCaseDetail, TestRunDetail } from "./tc-types";
 
 type TcRunViewProps = {
   detail: TestRunDetail | null;
@@ -24,6 +32,12 @@ type TcRunViewProps = {
   onDeleteRun: () => void;
   onUpdateCaseStatus: (caseId: string, status: string, note?: string) => void;
   onViewCase: (entry: TestRunCaseDetail) => void;
+  workspaceId: string;
+  runs: TestRun[];
+  suites: Suite[];
+  bugs: Record<string, Task[]>;
+  creatingBugId: string | null;
+  onCreateBug: (entry: TestRunCaseDetail) => void;
 };
 
 const RUN_STATUS_BADGE: Record<string, { key: string; className: string }> = {
@@ -80,8 +94,17 @@ export function TcRunView({
   onDeleteRun,
   onUpdateCaseStatus,
   onViewCase,
+  workspaceId,
+  runs,
+  suites,
+  bugs,
+  creatingBugId,
+  onCreateBug,
 }: TcRunViewProps) {
   const { t } = useI18n();
+  const shortName = useStore(currentWorkspaceShortName);
+  const [runnerOpen, setRunnerOpen] = useState(false);
+  const [tab, setTab] = useState<"cases" | "summary">("cases");
   const [failingEntry, setFailingEntry] = useState<TestRunCaseDetail | null>(
     null,
   );
@@ -119,13 +142,21 @@ export function TcRunView({
         {isAuthorized && (
           <>
             {detail?.status === "running" ? (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => onUpdateRunStatus("completed")}
-              >
-                {t("tc__mark_complete")}
-              </Button>
+              <>
+                {detail.test_cases.length > 0 && (
+                  <Button type="button" size="sm" variant="outline" onClick={() => setRunnerOpen(true)}>
+                    <Play />
+                    {t("tc__runner_start")}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => onUpdateRunStatus("completed")}
+                >
+                  {t("tc__mark_complete")}
+                </Button>
+              </>
             ) : detail?.status === "completed" ? (
               <Button
                 type="button"
@@ -191,11 +222,26 @@ export function TcRunView({
         </div>
       )}
 
+      {detail && (
+        <Tabs
+          value={tab}
+          onValueChange={(v) => setTab(v as "cases" | "summary")}
+          className="shrink-0 border-b px-6 py-2"
+        >
+          <TabsList>
+            <TabsTrigger value="cases">{t("tc__tab_cases")}</TabsTrigger>
+            <TabsTrigger value="summary">{t("tc__tab_summary")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
+
       <div className="flex-1 overflow-y-auto">
         {loading ? (
           <div className="flex h-48 items-center justify-center text-muted-foreground">
             <div className="size-6 animate-spin rounded-full border-2 border-border border-t-primary" />
           </div>
+        ) : detail && tab === "summary" ? (
+          <TcRunSummary detail={detail} runs={runs} suites={suites} />
         ) : detail ? (
           <>
             <div
@@ -250,6 +296,35 @@ export function TcRunView({
                       <span className="block truncate text-sm font-medium text-foreground">
                         {entry.test_case?.name ?? entry.test_case_id}
                       </span>
+                      {entry.status === "failed" && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          {(bugs[entry.test_case_id] ?? []).map((bug) => (
+                            <Link
+                              key={String(bug.id)}
+                              href={taskPath(workspaceId, String(bug.id))}
+                              className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
+                            >
+                              <Bug className="size-3" />
+                              {bug.task_number
+                                ? `${bug.workspace_short_name || shortName || "TASK"}-${bug.task_number}`
+                                : t("tc__bug_open")}
+                            </Link>
+                          ))}
+                          {isAuthorized && !(bugs[entry.test_case_id] ?? []).length && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-6 gap-1 px-2 text-xs"
+                              disabled={creatingBugId === entry.test_case_id}
+                              onClick={() => onCreateBug(entry)}
+                            >
+                              <Bug className="size-3" />
+                              {t("tc__bug_create")}
+                            </Button>
+                          )}
+                        </div>
+                      )}
                       {entry.status === "failed" && entry.note && (
                         <span
                           className="mt-0.5 block truncate text-xs text-muted-foreground"
@@ -276,6 +351,15 @@ export function TcRunView({
           </>
         ) : null}
       </div>
+
+      {runnerOpen && detail && (
+        <TcRunRunner
+          detail={detail}
+          updating={updatingCaseId !== null}
+          onClose={() => setRunnerOpen(false)}
+          onUpdateCaseStatus={onUpdateCaseStatus}
+        />
+      )}
 
       <TcFailReasonDialog
         key={failingEntry?.test_case_id ?? "none"}

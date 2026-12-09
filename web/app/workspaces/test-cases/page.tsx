@@ -29,6 +29,7 @@ import { useTcDetail } from "@/components/test-cases/use-tc-detail";
 import { useTcImportExport } from "@/components/test-cases/use-tc-import-export";
 import { useTcLightbox } from "@/components/test-cases/use-tc-lightbox";
 import { useTcResize } from "@/components/test-cases/use-tc-resize";
+import { useRunBugs } from "@/components/test-cases/use-run-bugs";
 import { useTcRuns } from "@/components/test-cases/use-tc-runs";
 import { useTcSuites } from "@/components/test-cases/use-tc-suites";
 import { downloadTemplate } from "@/components/test-cases/tc-csv";
@@ -104,6 +105,8 @@ export default function TestCasesPage() {
     setSuites: data.setSuites,
     collapseSuites: () => setIsSuitesOpen(false),
   });
+
+  const runBugs = useRunBugs(runs.selectedRunDetail, data.projects);
 
   const detail = useTcDetail({ selectedCase: data.selectedCase, isAuthorized, setSuites: data.setSuites });
   const imports = useTcImportExport({
@@ -246,6 +249,12 @@ export default function TestCasesPage() {
                 detail={runs.selectedRunDetail}
                 loading={runs.isLoadingRunDetail}
                 isAuthorized={isAuthorized}
+                workspaceId={workspaceId}
+                runs={runs.testRuns}
+                suites={data.suites}
+                bugs={runBugs.bugs}
+                creatingBugId={runBugs.creatingId}
+                onCreateBug={(entry) => void runBugs.createBug(entry)}
                 updatingCaseId={runs.updatingCaseId}
                 onBack={runs.closeTestRun}
                 onUpdateRunStatus={(status) => void runs.updateRunStatus(status)}
