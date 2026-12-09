@@ -28,10 +28,6 @@ export function formatDuration(t: Translate, startDate: string, endDate: string)
   return t("sprintManager__duration_week_day", { weeks: Math.floor(days / 7), days: days % 7 });
 }
 
-export function getBlockingSprint(sprintList: Sprint[]): Sprint | null {
-  return sprintList.find((s) => s.status === "active") ?? null;
-}
-
 export function getTaskCount(tasks: Task[], sprintId: string | number) {
   const sprintTasks = tasks.filter((t) => String(t.sprint_id) === String(sprintId));
   return { total: sprintTasks.length, done: sprintTasks.filter((t) => t.status === "done").length };

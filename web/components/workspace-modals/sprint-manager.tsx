@@ -18,7 +18,6 @@ import {
   buildCompletedSprintMarkdown,
   formatDuration,
   formatSprintDate,
-  getBlockingSprint,
   getDateAfterDays,
   getNextSprintName,
   getTaskCount,
@@ -70,23 +69,14 @@ export function SprintManager({
   const [sprintMarkdownText, setSprintMarkdownText] = useState("");
   const [pendingSprintData, setPendingSprintData] = useState<PendingSprint | null>(null);
 
-  const blockingSprint = getBlockingSprint(sprintList);
-  const canCreateSprint = checkCanCreateSprint(sprintList);
   const activeSprint = sprintList.find((s) => s.status === "active");
 
-  function checkCanCreateSprint(list: Sprint[]): boolean {
-    for (const sprint of list) {
-      if (sprint.status === "active") return false;
-      if (sprint.status === "planned") return true;
-    }
-    return true;
-  }
-
   function startAdd() {
-    const today = getTodayString();
+    // A sprint made while another is running is a future one, so it starts the day after the running one ends.
+    const start = activeSprint ? getDateAfterDays(activeSprint.end_date, 1) : getTodayString();
     setShowAddForm(true);
     setEditingSprint(null);
-    setForm({ name: getNextSprintName(sprintList), start: today, end: getDateAfterDays(today, 14), scope: "" });
+    setForm({ name: getNextSprintName(sprintList), start, end: getDateAfterDays(start, 13), scope: "" });
   }
 
   function startEdit(sprint: Sprint) {
@@ -115,16 +105,12 @@ export function SprintManager({
       return;
     }
 
-    if (!canCreateSprint) {
-      alert(t("sprintManager__error_active_exists"));
-      return;
-    }
-
     const pending = { name: form.name.trim(), start_date: form.start, end_date: form.end, scope: form.scope.trim() };
-    if (getTasksToMoveToNewSprint(tasks, sprintList).length > 0) {
+    // Next to a running sprint the new one starts empty; tasks are added to it by hand.
+    if (!activeSprint && getTasksToMoveToNewSprint(tasks, sprintList).length > 0) {
       setPendingSprintData(pending);
     } else {
-      await createSprint(pending, true);
+      await createSprint(pending, !activeSprint);
     }
   }
 
@@ -267,24 +253,10 @@ export function SprintManager({
                 onCancel={cancelEdit}
               />
             ) : isOwner ? (
-              !canCreateSprint && blockingSprint ? (
-                <div className="mb-6 space-y-2">
-                  <Button type="button" variant="outline" disabled className="w-full">
-                    <Plus />
-                    {t("sprintManager__btn_create_new")}
-                  </Button>
-                  <p className="text-xs text-muted-foreground">
-                    {blockingSprint.status === "active"
-                      ? t("sprintManager__blocking_active", { name: blockingSprint.name })
-                      : t("sprintManager__blocking_planned", { name: blockingSprint.name })}
-                  </p>
-                </div>
-              ) : (
-                <Button type="button" variant="outline" onClick={startAdd} className="mb-6 w-full">
-                  <Plus />
-                  {t("sprintManager__btn_create_new")}
-                </Button>
-              )
+              <Button type="button" variant="outline" onClick={startAdd} className="mb-6 w-full">
+                <Plus />
+                {t("sprintManager__btn_create_new")}
+              </Button>
             ) : null}
 
             <div className="space-y-3">

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AssigneeMultiSelect } from "@/components/shared/assignee-multi-select";
+import { CustomDatePicker } from "@/components/shared/custom-date-picker";
 import { PaginationFooter } from "@/components/shared/pagination-footer";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useI18n } from "@/lib/i18n";
@@ -205,16 +206,20 @@ function SheetRow({
         </Select>
       </td>
       <td className={CELL}>
-        <input
-          type="date"
-          value={due}
-          aria-label={t("tableView__column_due_date")}
-          onChange={(e) => onTaskUpdate({ id, updates: { due_date: e.target.value } })}
+        <div
           className={cn(
-            "h-full min-h-10 w-full bg-transparent px-3 text-sm tabular-nums outline-none hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-            overdue ? "text-destructive" : !due && "text-muted-foreground",
+            "[&_button]:h-10 [&_button]:rounded-none [&_button]:px-3 [&_button]:text-sm [&_button]:hover:bg-accent/40",
+            overdue && "[&_button_span_span]:text-destructive",
           )}
-        />
+        >
+          <CustomDatePicker
+            id={`due-${id}`}
+            value={due}
+            minimal
+            placeholder="-"
+            onSelect={(due_date) => onTaskUpdate({ id, updates: { due_date } })}
+          />
+        </div>
       </td>
     </tr>
   );

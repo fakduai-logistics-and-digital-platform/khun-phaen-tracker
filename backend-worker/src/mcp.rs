@@ -334,7 +334,7 @@ async fn assignment(env: &Env, user: &User, workspace: &str) -> Result<std::resu
     .await?;
     let sprint: Option<Value> = db::first(
         &db,
-        "SELECT id FROM documents WHERE workspace_id=? AND kind='sprints' ORDER BY json_extract(payload,'$.start_date') DESC, created_at DESC LIMIT 1",
+        "SELECT id FROM documents WHERE workspace_id=? AND kind='sprints' ORDER BY (json_extract(payload,'$.status')='active') DESC, json_extract(payload,'$.start_date') DESC, created_at DESC LIMIT 1",
         &[w.id.clone().into()],
     )
     .await?;

@@ -60,7 +60,9 @@ export function SearchableSprintSelect({
         ? ` (${t("page__filter_sprint_status_active")})`
         : sprint.status === "completed"
           ? ` (${t("page__filter_sprint_status_completed")})`
-          : "";
+          : sprint.status === "planned"
+            ? ` (${t("page__filter_sprint_status_planned")})`
+            : "";
     return sprint.name + statusText;
   })();
 
