@@ -134,7 +134,7 @@ export function ProfileApiKeys() {
   }
 
   return (
-    <Card>
+    <Card id="api-keys" className="scroll-mt-20">
       <CardHeader>
         <CardTitle>{t("apiKeys__title")}</CardTitle>
         <CardDescription>{t("apiKeys__description")}</CardDescription>

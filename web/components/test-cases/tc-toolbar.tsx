@@ -10,6 +10,7 @@ import { TcFilterChips } from "./tc-filter-chips";
 import { TcFilterMenu } from "./tc-filter-menu";
 import { TcSearchBox } from "./tc-search-box";
 import type { ActiveFilters, AssigneeOption } from "./tc-types";
+import { TcRunnerGuide } from "./tc-runner-setup";
 
 type TcToolbarProps = {
   view: TcView;
@@ -121,6 +122,7 @@ export function TcToolbar({
               </TabsList>
             </Tabs>
             <div className="h-6 w-px bg-border" />
+            <TcRunnerGuide />
             <TcActionsMenu
               workspaceId={workspaceId}
               projectId={projectId}

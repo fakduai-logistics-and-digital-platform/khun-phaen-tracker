@@ -2704,5 +2704,18 @@
   "apiKeys__runner_step_open": "Open kp-runner on your computer.",
   "apiKeys__runner_step_paste": "Paste this key when it asks for one.",
   "apiKeys__runner_step_workspace": "Choose your workspace, then open a run or press c to record a case.",
-  "apiKeys__runner_security_desc": "This key only works with test runs and test cases, but anyone who has it can read them and report results as you. Keep it on your own computer and revoke it if it leaks."
+  "apiKeys__runner_security_desc": "This key only works with test runs and test cases, but anyone who has it can read them and report results as you. Keep it on your own computer and revoke it if it leaks.",
+  "tc__setup_title": "Automate test cases on your computer",
+  "tc__setup_desc": "Record a case once in a browser, then replay it whenever you test. No code needed.",
+  "tc__setup_download": "Download the runner for your computer and unzip it.",
+  "tc__setup_mac_arm": "macOS (Apple chip)",
+  "tc__setup_mac_intel": "macOS (Intel)",
+  "tc__setup_windows": "Windows",
+  "tc__setup_mac_note": "On macOS, the first time only, run this in Terminal in the unzipped folder:",
+  "tc__setup_windows_note": "On Windows, if SmartScreen warns you, choose More info → Run anyway.",
+  "tc__setup_key": "Create a runner key. It can only read test runs and cases and report results.",
+  "tc__setup_key_link": "Create runner key",
+  "tc__setup_open": "Open kp-runner, paste the key, and choose this workspace.",
+  "tc__setup_record": "Record a case: press c in kp-runner, type the case number (for example TC-12) and the first page, then do the test once in the browser that opens. Press Enter in kp-runner when done.",
+  "tc__setup_run": "Run: create a test run as usual, open it, and press Run on my computer. Recorded cases pass or fail on their own, and the rest are left for you."
 }

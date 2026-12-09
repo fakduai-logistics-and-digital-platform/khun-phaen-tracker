@@ -2742,5 +2742,18 @@
   "apiKeys__runner_step_open": "เปิดโปรแกรม kp-runner ในเครื่องของคุณ",
   "apiKeys__runner_step_paste": "วาง key นี้เมื่อโปรแกรมถาม",
   "apiKeys__runner_step_workspace": "เลือก workspace แล้วเปิด run หรือกด c เพื่ออัดเคส",
-  "apiKeys__runner_security_desc": "Key นี้ใช้ได้กับ test run และ test case เท่านั้น แต่ใครที่ได้ key ไปจะอ่านข้อมูลและรายงานผลในนามคุณได้ เก็บไว้ในเครื่องของคุณเอง และเพิกถอนทันทีถ้ารั่ว"
+  "apiKeys__runner_security_desc": "Key นี้ใช้ได้กับ test run และ test case เท่านั้น แต่ใครที่ได้ key ไปจะอ่านข้อมูลและรายงานผลในนามคุณได้ เก็บไว้ในเครื่องของคุณเอง และเพิกถอนทันทีถ้ารั่ว",
+  "tc__setup_title": "รันเทสต์อัตโนมัติในเครื่องของคุณ",
+  "tc__setup_desc": "อัดเคสในเบราว์เซอร์ครั้งเดียว แล้วสั่งเล่นซ้ำได้ทุกครั้งที่เทสต์ ไม่ต้องเขียนโค้ด",
+  "tc__setup_download": "ดาวน์โหลดโปรแกรม runner ให้ตรงกับเครื่อง แล้วแตกไฟล์ zip",
+  "tc__setup_mac_arm": "macOS (ชิป Apple)",
+  "tc__setup_mac_intel": "macOS (Intel)",
+  "tc__setup_windows": "Windows",
+  "tc__setup_mac_note": "บน macOS ครั้งแรกเท่านั้น ให้รันคำสั่งนี้ใน Terminal ในโฟลเดอร์ที่แตกไฟล์:",
+  "tc__setup_windows_note": "บน Windows ถ้า SmartScreen เตือน ให้กด More info → Run anyway",
+  "tc__setup_key": "สร้าง key สำหรับ runner ซึ่งทำได้แค่อ่าน test run กับเคส และรายงานผล",
+  "tc__setup_key_link": "สร้าง key สำหรับ runner",
+  "tc__setup_open": "เปิด kp-runner วาง key แล้วเลือก workspace นี้",
+  "tc__setup_record": "อัดเคส: กด c ใน kp-runner พิมพ์เลขเคส (เช่น TC-12) และหน้าแรกที่จะเปิด แล้วทำเทสต์หนึ่งรอบในเบราว์เซอร์ที่เปิดขึ้นมา เสร็จแล้วกด Enter ใน kp-runner",
+  "tc__setup_run": "รัน: สร้าง test run ตามปกติ เปิดเข้าไป แล้วกด รันในเครื่องของฉัน เคสที่อัดไว้จะผ่านหรือไม่ผ่านเอง ที่เหลือรอให้คุณเทสต์ต่อ"
 }
