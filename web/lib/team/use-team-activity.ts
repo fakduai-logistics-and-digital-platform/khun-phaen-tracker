@@ -92,24 +92,26 @@ export function groupByWorkspace(tasks: TeamTask[], workspaces: Workspace[]): Te
 }
 
 /** Completed work for a person or workspace, from the same scope as the open tasks. */
-export type CompletedTask = { workspace: Workspace; assignees: Assignee[]; createdAt: string };
+/** A done or tested task, carrying everything a task row needs. */
+export type CompletedTask = Omit<TeamTask, "status"> & { status: Task["status"] };
 
 const COMPLETED_STATUSES: Task["status"][] = ["done", "tested"];
 
-export type CompletedSummary = { count: number; workspaceIds: Set<string> };
+export type CompletedSummary = { count: number; workspaceIds: Set<string>; tasks: CompletedTask[] };
 
 /** Completed tasks per group key, matching the keys from `groupByPerson` / `groupByWorkspace`. */
 export function countCompleted(completed: CompletedTask[], by: TeamGroup["kind"]) {
   const summaries = new Map<string, CompletedSummary>();
-  const add = (key: string, workspaceId: string) => {
-    const summary = summaries.get(key) ?? { count: 0, workspaceIds: new Set<string>() };
+  const add = (key: string, task: CompletedTask) => {
+    const summary = summaries.get(key) ?? { count: 0, workspaceIds: new Set<string>(), tasks: [] };
     summary.count += 1;
-    summary.workspaceIds.add(workspaceId);
+    summary.workspaceIds.add(task.workspace.id);
+    summary.tasks.push(task);
     summaries.set(key, summary);
   };
   for (const task of completed) {
-    if (by === "workspace") add(task.workspace.id, task.workspace.id);
-    else for (const key of new Set(task.assignees.map(personKey))) add(key, task.workspace.id);
+    if (by === "workspace") add(task.workspace.id, task);
+    else for (const key of new Set(task.assignees.map(personKey))) add(key, task);
   }
   return summaries;
 }
@@ -147,7 +149,17 @@ async function loadWorkspaceTasks(ws: Workspace) {
     if (sprint && String(doc.sprint_id ?? "") !== sprint.id) continue;
     const assignees = (doc.assignees ?? []).filter((a) => a && a.name);
     if (COMPLETED_STATUSES.includes(doc.status as Task["status"])) {
-      completed.push({ workspace: ws, assignees, createdAt: doc.created_at || "" });
+      completed.push({
+        id: String(doc.id),
+        title: doc.title || "",
+        taskNumber: typeof doc.task_number === "number" ? doc.task_number : undefined,
+        status: doc.status as Task["status"],
+        dueDate: doc.due_date || undefined,
+        updatedAt: doc.updated_at || "",
+        createdAt: doc.created_at || "",
+        workspace: ws,
+        assignees,
+      });
     } else if (isActiveStatus(doc.status)) {
       open.push({
         id: String(doc.id),
