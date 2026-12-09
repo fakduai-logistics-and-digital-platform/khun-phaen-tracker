@@ -1358,12 +1358,12 @@ export const api = {
   apiKeys: {
     list: (): Promise<Response> =>
       fetch(`${API_BASE_URL}/auth/api-keys`, { headers: api.data._headers(), credentials: "include" }),
-    create: (name: string): Promise<Response> =>
+    create: (name: string, scope: "full" | "runner" = "full"): Promise<Response> =>
       fetch(`${API_BASE_URL}/auth/api-keys`, {
         method: "POST",
         headers: api.data._headers(true),
         credentials: "include",
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, scope }),
       }),
     revoke: (id: string): Promise<Response> =>
       fetch(`${API_BASE_URL}/auth/api-keys/${id}/revoke`, {

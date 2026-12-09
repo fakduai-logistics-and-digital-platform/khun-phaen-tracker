@@ -244,6 +244,12 @@ pub(crate) async fn route(req: &mut Request, env: &Env) -> Result<Response> {
     let Some(user) = auth::authenticate(req, env).await? else {
         return http::error(401, "Not logged in");
     };
+    if api_keys::is_runner(&user) && !api_keys::runner_allows(&req.method(), &parts) {
+        return http::error(
+            403,
+            "A runner key can only read test runs and cases and report results",
+        );
+    }
     // MCP tool calls replay through this router with host "internal"; only the outer request is counted.
     if req.url()?.host_str() != Some("internal") {
         if let Some(token) = auth::token(req).filter(|t| api_keys::is_key(t)) {

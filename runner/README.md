@@ -26,7 +26,9 @@ cargo build --release   # binary: target/release/kp-runner
 kp-runner
 ```
 
-1. Paste an API key (Profile → API keys in the app).
+1. Paste a runner key: in the app open Profile → API keys → Create runner key.
+   A runner key can only read test runs and cases, save recordings and report results.
+   It cannot touch tasks, files, members or settings, and cannot connect to MCP.
 2. Pick your workspace.
 
 The key and workspace are saved in your user config folder (`khun-phaen-runner/config.json`).

@@ -2693,7 +2693,16 @@
   "tc__runner_run_local": "Run on my computer",
   "tc__runner_dialog_title": "Run recorded cases on your computer",
   "tc__runner_dialog_desc": "Cases that have a recording run in your own browser. Cases without one are skipped.",
-  "tc__runner_step_install": "Install the runner once (macOS or Windows) and sign in with an API key.",
+  "tc__runner_step_install": "Install the runner once (macOS or Windows) and sign in with a runner key from Profile → API keys.",
   "tc__runner_step_run": "Run this command, or open kp-runner and pick this run:",
-  "tc__runner_step_results": "Each result appears in this run as the case finishes, with the failing step in the note."
+  "tc__runner_step_results": "Each result appears in this run as the case finishes, with the failing step in the note.",
+  "apiKeys__create_runner": "Create runner key",
+  "apiKeys__create_runner_desc": "A key for kp-runner on a tester's computer. It works only with test runs and test cases.",
+  "apiKeys__runner_can": "Can: list workspaces, read test runs and cases, save recordings, and report results",
+  "apiKeys__runner_cannot": "Cannot: touch tasks, files, members or settings, or connect to MCP",
+  "apiKeys__scope_runner": "Runner",
+  "apiKeys__runner_step_open": "Open kp-runner on your computer.",
+  "apiKeys__runner_step_paste": "Paste this key when it asks for one.",
+  "apiKeys__runner_step_workspace": "Choose your workspace, then open a run or press c to record a case.",
+  "apiKeys__runner_security_desc": "This key only works with test runs and test cases, but anyone who has it can read them and report results as you. Keep it on your own computer and revoke it if it leaks."
 }

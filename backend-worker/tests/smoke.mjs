@@ -37,6 +37,35 @@ assert.equal((await request(`/api/workspaces/${workspace.id}/tasks`,'GET',undefi
 assert.equal((await request(`/api/workspaces/${workspace.id}/assignees`,'POST',{name:'Cannot grant',user_id:outsiderId},outsider)).status,403);
 // Co-manager: only the owner/admin grants it; it unlocks management but not deletion or appointing others.
 const ws=`/api/workspaces/${workspace.id}`;
+// Runner keys: kp-runner may read runs and cases, save recordings and report results, and nothing else.
+{
+  assert.equal((await request('/api/auth/api-keys','POST',{name:'bad scope',scope:'root'},admin)).status,400);
+  r=await request('/api/auth/api-keys','POST',{name:'kp-runner',scope:'runner'},admin);
+  assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.item.scope,'runner');
+  const runnerKey=r.body.key;
+  assert.equal((await request('/api/auth/api-keys','GET',undefined,admin)).body.keys.find(k=>k.id===r.body.item.id).scope,'runner');
+  r=await request(`${ws}/test-cases`,'POST',{name:'Runner login',status:'actual'},admin);
+  assert.equal(r.status,201,JSON.stringify(r.body));const caseId=r.body.id??r.body._id;
+  r=await request(`${ws}/test-runs`,'POST',{name:'Runner run',test_case_ids:[caseId]},admin);
+  assert.equal(r.status,201,JSON.stringify(r.body));const runId=r.body.id??r.body._id;
+  assert.equal((await request('/api/workspaces','GET',undefined,runnerKey)).status,200);
+  assert.equal((await request(`${ws}/test-runs`,'GET',undefined,runnerKey)).status,200);
+  assert.equal((await request(`${ws}/test-runs/${runId}`,'GET',undefined,runnerKey)).status,200);
+  assert.equal((await request(`${ws}/test-cases`,'GET',undefined,runnerKey)).status,200);
+  assert.equal((await request(`/api/test-cases/${caseId}`,'GET',undefined,runnerKey)).status,200);
+  const steps=[{type:'goto',url:'https://example.test'},{type:'expect_text',text:'Hi'}];
+  r=await request(`/api/test-cases/${caseId}/automation`,'PATCH',{automation:steps},runnerKey);
+  assert.equal(r.status,200,JSON.stringify(r.body));
+  assert.deepEqual((await request(`/api/test-cases/${caseId}`,'GET',undefined,runnerKey)).body.automation,steps);
+  assert.equal((await request(`/api/test-cases/${caseId}/automation`,'PATCH',{automation:[{type:'eval',js:'x'}]},runnerKey)).status,400);
+  r=await request(`${ws}/test-runs/${runId}/cases/${caseId}/status`,'PATCH',{status:'failed',note:'Step 2'},runnerKey);
+  assert.equal(r.status,200,JSON.stringify(r.body));
+  for (const [path,method,data] of [[`${ws}/tasks`,'GET'],[`${ws}/tasks`,'POST',{title:'x'}],[`/api/test-cases/${caseId}`,'PATCH',{name:'x'}],[`/api/test-cases/${caseId}`,'DELETE'],[`${ws}/test-runs/${runId}`,'DELETE'],['/api/auth/users','GET'],['/api/auth/api-keys','GET']]) {
+    assert.equal((await request(path,method,data,runnerKey)).status,403,`${method} ${path}`);
+  }
+  assert.equal((await request('/mcp','POST',{jsonrpc:'2.0',id:1,method:'tools/list'},runnerKey)).status,403);
+  assert.ok((await fetch(`${base}${ws}/test-runs/${runId}`,{method:'DELETE',headers:{Authorization:`Bearer ${admin}`}})).ok);
+}
 assert.equal((await request(`/api/workspaces/access/${workspace.id}`,'GET',undefined,outsider)).body.workspace.is_manager,false);
 assert.equal((await request(ws,'PUT',{name:'Worker smoke'},outsider)).status,403);
 assert.equal((await request(`/api/auth/users?workspace_id=${workspace.id}`,'GET',undefined,outsider)).status,403);

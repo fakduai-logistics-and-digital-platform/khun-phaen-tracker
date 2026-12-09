@@ -14,6 +14,9 @@ pub struct User {
     pub profile: String,
     pub discord_id: Option<String>,
     pub created_at: String,
+    /// Set only when the request used an API key: what that key may do.
+    #[serde(default, skip_serializing)]
+    pub key_scope: Option<String>,
 }
 impl User {
     pub fn public(&self) -> Value {

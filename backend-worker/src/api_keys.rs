@@ -7,6 +7,9 @@ const MAX_ACTIVE: i64 = 10;
 /// Requests one key may make per fixed window. Agents loop fast, so this stops runaway spam, not normal use.
 const RATE_LIMIT: i64 = 120;
 const RATE_WINDOW_SECS: i64 = 60;
+pub const FULL: &str = "full";
+/// A key for kp-runner on a tester's computer: test runs and cases only.
+pub const RUNNER: &str = "runner";
 
 #[derive(serde::Deserialize)]
 struct Count {
@@ -23,7 +26,7 @@ pub async fn authenticate(env: &Env, token: &str) -> Result<Option<User>> {
     let hash = auth::digest(token);
     let user: Option<User> = db::first(
         &db,
-        "SELECT u.* FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.key_hash=? AND k.revoked_at IS NULL AND u.is_active=1",
+        "SELECT u.*, k.scope AS key_scope FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.key_hash=? AND k.revoked_at IS NULL AND u.is_active=1",
         &[hash.clone().into()],
     )
     .await?;
@@ -42,6 +45,24 @@ pub async fn authenticate(env: &Env, token: &str) -> Result<Option<User>> {
 #[derive(serde::Deserialize)]
 struct Hits {
     attempts: i64,
+}
+
+/// The routes a runner key may call, by method and `/api/...` path segments. Everything else is refused.
+pub fn runner_allows(method: &Method, parts: &[&str]) -> bool {
+    match (method, parts) {
+        (Method::Get, ["api", "workspaces"]) => true,
+        (Method::Get, ["api", "workspaces", _, "test-runs"]) => true,
+        (Method::Get, ["api", "workspaces", _, "test-runs", _]) => true,
+        (Method::Get, ["api", "workspaces", _, "test-cases"]) => true,
+        (Method::Get, ["api", "test-cases", id]) => !id.is_empty(),
+        (Method::Patch, ["api", "test-cases", _, "automation"]) => true,
+        (Method::Patch, ["api", "workspaces", _, "test-runs", _, "cases", _, "status"]) => true,
+        _ => false,
+    }
+}
+
+pub fn is_runner(user: &User) -> bool {
+    user.key_scope.as_deref() == Some(RUNNER)
 }
 
 /// Fixed-window limiter for a valid API key. Returns the seconds to wait when the key is over its limit.
@@ -74,7 +95,7 @@ pub async fn handle(req: &mut Request, env: &Env, user: &User, parts: &[&str]) -
         (Method::Get, None, _) => {
             let rows: Vec<Value> = db::all(
                 &db,
-                "SELECT id,name,prefix,created_at,last_used_at,revoked_at FROM api_keys WHERE user_id=? ORDER BY created_at DESC",
+                "SELECT id,name,prefix,scope,created_at,last_used_at,revoked_at FROM api_keys WHERE user_id=? ORDER BY created_at DESC",
                 &[user.id.clone().into()],
             )
             .await?;
@@ -85,6 +106,10 @@ pub async fn handle(req: &mut Request, env: &Env, user: &User, parts: &[&str]) -
             let name = http::text(&input, "name").trim();
             if name.is_empty() || name.chars().count() > 64 {
                 return http::error(400, "Key name is required (max 64 characters)");
+            }
+            let scope = input["scope"].as_str().unwrap_or(FULL);
+            if scope != FULL && scope != RUNNER {
+                return http::error(400, "scope must be full or runner");
             }
             let active: Option<Count> = db::first(
                 &db,
@@ -101,7 +126,7 @@ pub async fn handle(req: &mut Request, env: &Env, user: &User, parts: &[&str]) -
             let prefix: String = key.chars().take(PREFIX.len() + 5).collect();
             db::run(
                 &db,
-                "INSERT INTO api_keys(id,user_id,name,prefix,key_hash,created_at) VALUES (?,?,?,?,?,?)",
+                "INSERT INTO api_keys(id,user_id,name,prefix,key_hash,created_at,scope) VALUES (?,?,?,?,?,?,?)",
                 &[
                     id.clone().into(),
                     user.id.clone().into(),
@@ -109,10 +134,11 @@ pub async fn handle(req: &mut Request, env: &Env, user: &User, parts: &[&str]) -
                     prefix.clone().into(),
                     auth::digest(&key).into(),
                     created_at.clone().into(),
+                    scope.into(),
                 ],
             )
             .await?;
-            http::ok(json!({"success":true,"key":key,"item":{"id":id,"name":name,"prefix":prefix,"created_at":created_at,"last_used_at":null,"revoked_at":null}}))
+            http::ok(json!({"success":true,"key":key,"item":{"id":id,"name":name,"prefix":prefix,"scope":scope,"created_at":created_at,"last_used_at":null,"revoked_at":null}}))
         }
         (Method::Post, Some(id), Some("revoke")) => {
             db::run(
@@ -138,7 +164,45 @@ pub async fn handle(req: &mut Request, env: &Env, user: &User, parts: &[&str]) -
 
 #[cfg(test)]
 mod tests {
-    use super::is_key;
+    use super::{is_key, runner_allows};
+    use worker::Method;
+
+    fn path(p: &str) -> Vec<&str> {
+        p.trim_matches('/').split('/').collect()
+    }
+
+    #[test]
+    fn runner_key_reaches_only_runner_routes() {
+        let allowed = [
+            (Method::Get, "/api/workspaces"),
+            (Method::Get, "/api/workspaces/w1/test-runs"),
+            (Method::Get, "/api/workspaces/w1/test-runs/r1"),
+            (Method::Get, "/api/workspaces/w1/test-cases"),
+            (Method::Get, "/api/test-cases/c1"),
+            (Method::Patch, "/api/test-cases/c1/automation"),
+            (Method::Patch, "/api/workspaces/w1/test-runs/r1/cases/c1/status"),
+        ];
+        for (method, p) in allowed {
+            assert!(runner_allows(&method, &path(p)), "{p}");
+        }
+        let refused = [
+            (Method::Get, "/api/workspaces/w1/tasks"),
+            (Method::Post, "/api/workspaces/w1/tasks"),
+            (Method::Delete, "/api/workspaces/w1/test-runs/r1"),
+            (Method::Patch, "/api/workspaces/w1/test-runs/r1/status"),
+            (Method::Patch, "/api/test-cases/c1"),
+            (Method::Patch, "/api/test-cases/c1/status"),
+            (Method::Delete, "/api/test-cases/c1"),
+            (Method::Post, "/api/test-cases/c1/convert-to-task"),
+            (Method::Get, "/api/test-cases/c1/history"),
+            (Method::Get, "/api/auth/users"),
+            (Method::Post, "/api/workspaces/w1/realtime-ticket"),
+            (Method::Get, "/api/files/x"),
+        ];
+        for (method, p) in refused {
+            assert!(!runner_allows(&method, &path(p)), "{p}");
+        }
+    }
     #[test]
     fn recognises_key_prefix() {
         assert!(is_key("kp_abc"));

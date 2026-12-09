@@ -589,7 +589,7 @@ fn draw(frame: &mut Frame, app: &mut App) {
                 .split(body);
             frame.render_widget(
                 Paragraph::new(
-                    "Create an API key in the app (Profile → API keys), then paste it here.",
+                    "In the app open Profile → API keys → Create runner key, then paste the key here.",
                 )
                 .style(dim()),
                 parts[0],

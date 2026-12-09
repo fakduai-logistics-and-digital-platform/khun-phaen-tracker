@@ -550,6 +550,9 @@ pub async fn handle(req: &mut Request, env: &Env) -> Result<Response> {
     let Some(user) = auth::authenticate(req, env).await? else {
         return http::error(401, "Missing or invalid API key");
     };
+    if crate::api_keys::is_runner(&user) {
+        return http::error(403, "A runner key cannot use MCP; create a full key for agents");
+    }
     if let Some(token) = auth::token(req).filter(|t| crate::api_keys::is_key(t)) {
         if let Some(wait) = crate::api_keys::throttle(env, &token).await? {
             let response = http::error(429, "API key rate limit exceeded; slow down")?;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Ban, KeyRound, MoreHorizontal, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import { Ban, KeyRound, MoreHorizontal, Plus, ShieldAlert, Terminal, Trash2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { api } from "@/lib/api/apis";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { CreateKeyDialog, DeleteKeyDialog } from "./api-key-dialogs";
+import { CreateKeyDialog, DeleteKeyDialog, type KeyScope } from "./api-key-dialogs";
 import { ConnectGuide, CopyButton } from "./api-key-connect";
 import { keepOnly, rememberKey } from "./api-key-store";
 import { mcpUrl } from "./api-key-guide";
@@ -30,6 +30,7 @@ type ApiKey = {
   id: string;
   name: string;
   prefix: string;
+  scope?: KeyScope;
   created_at: string;
   last_used_at: number | null;
   revoked_at: string | null;
@@ -46,6 +47,7 @@ export function ProfileApiKeys() {
   const { t } = useI18n();
   const [keys, setKeys] = useState<ApiKey[] | null>(null);
   const [name, setName] = useState("");
+  const [scope, setScope] = useState<KeyScope>("full");
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -80,7 +82,7 @@ export function ProfileApiKeys() {
     setBusy(true);
     setError("");
     try {
-      const res = await api.apiKeys.create(name.trim());
+      const res = await api.apiKeys.create(name.trim(), scope);
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || t("apiKeys__create_error"));
@@ -116,8 +118,9 @@ export function ProfileApiKeys() {
   const rememberedKey = keys?.find((key) => storedKeys[key.id]);
   const guideKey = (rememberedKey ? storedKeys[rememberedKey.id] : "") || "<API_KEY>";
 
-  function openCreate() {
-    setName("");
+  function openCreate(next: KeyScope = "full") {
+    setScope(next);
+    setName(next === "runner" ? "kp-runner" : "");
     setError("");
     setCreatedKey(null);
     setOpen(true);
@@ -135,8 +138,12 @@ export function ProfileApiKeys() {
       <CardHeader>
         <CardTitle>{t("apiKeys__title")}</CardTitle>
         <CardDescription>{t("apiKeys__description")}</CardDescription>
-        <CardAction>
-          <Button type="button" size="sm" onClick={openCreate}>
+        <CardAction className="flex gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => openCreate("runner")}>
+            <Terminal />
+            {t("apiKeys__create_runner")}
+          </Button>
+          <Button type="button" size="sm" onClick={() => openCreate()}>
             <Plus />
             {t("apiKeys__create")}
           </Button>
@@ -164,7 +171,7 @@ export function ProfileApiKeys() {
               <p className="text-sm font-medium">{t("apiKeys__empty_title")}</p>
               <p className="text-sm text-muted-foreground">{t("apiKeys__empty_desc")}</p>
             </div>
-            <Button type="button" size="sm" variant="outline" onClick={openCreate}>
+            <Button type="button" size="sm" variant="outline" onClick={() => openCreate()}>
               <Plus />
               {t("apiKeys__create")}
             </Button>
@@ -187,7 +194,16 @@ export function ProfileApiKeys() {
               <TableBody>
                 {keys.map((key) => (
                   <TableRow key={key.id} className={cn(key.revoked_at && "text-muted-foreground")}>
-                    <TableCell className="font-medium">{key.name}</TableCell>
+                    <TableCell className="font-medium">
+                      <span className="flex items-center gap-2">
+                        {key.name}
+                        {key.scope === "runner" && (
+                          <Badge variant="outline" className="font-normal">
+                            {t("apiKeys__scope_runner")}
+                          </Badge>
+                        )}
+                      </span>
+                    </TableCell>
                     <TableCell className="font-mono text-xs">{key.prefix}…</TableCell>
                     <TableCell>{formatDate(key.created_at)}</TableCell>
                     <TableCell>{key.last_used_at ? formatDate(key.last_used_at) : t("apiKeys__never")}</TableCell>
@@ -256,6 +272,7 @@ export function ProfileApiKeys() {
 
       <CreateKeyDialog
         open={open}
+        scope={scope}
         name={name}
         busy={busy}
         error={error}

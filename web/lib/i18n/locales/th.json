@@ -2731,7 +2731,16 @@
   "tc__runner_run_local": "รันในเครื่องของฉัน",
   "tc__runner_dialog_title": "รันเคสที่อัดไว้ในเครื่องของคุณ",
   "tc__runner_dialog_desc": "เคสที่มีการอัดจะรันในเบราว์เซอร์ของคุณเอง เคสที่ยังไม่อัดจะถูกข้าม",
-  "tc__runner_step_install": "ติดตั้งโปรแกรม runner ครั้งเดียว (macOS หรือ Windows) แล้วเข้าสู่ระบบด้วย API key",
+  "tc__runner_step_install": "ติดตั้งโปรแกรม runner ครั้งเดียว (macOS หรือ Windows) แล้วเข้าสู่ระบบด้วย key สำหรับ runner จากหน้าโปรไฟล์ → API keys",
   "tc__runner_step_run": "รันคำสั่งนี้ หรือเปิด kp-runner แล้วเลือก run นี้:",
-  "tc__runner_step_results": "ผลของแต่ละเคสจะขึ้นใน run นี้ทันทีที่เคสนั้นจบ พร้อมขั้นตอนที่พังในโน้ต"
+  "tc__runner_step_results": "ผลของแต่ละเคสจะขึ้นใน run นี้ทันทีที่เคสนั้นจบ พร้อมขั้นตอนที่พังในโน้ต",
+  "apiKeys__create_runner": "สร้าง key สำหรับ runner",
+  "apiKeys__create_runner_desc": "Key สำหรับโปรแกรม kp-runner ในเครื่องเทสเตอร์ ใช้ได้กับ test run และ test case เท่านั้น",
+  "apiKeys__runner_can": "ทำได้: ดู workspace, อ่าน test run และเคส, บันทึกการอัด และรายงานผล",
+  "apiKeys__runner_cannot": "ทำไม่ได้: แตะ task, ไฟล์, สมาชิก หรือการตั้งค่า และเชื่อมต่อ MCP ไม่ได้",
+  "apiKeys__scope_runner": "Runner",
+  "apiKeys__runner_step_open": "เปิดโปรแกรม kp-runner ในเครื่องของคุณ",
+  "apiKeys__runner_step_paste": "วาง key นี้เมื่อโปรแกรมถาม",
+  "apiKeys__runner_step_workspace": "เลือก workspace แล้วเปิด run หรือกด c เพื่ออัดเคส",
+  "apiKeys__runner_security_desc": "Key นี้ใช้ได้กับ test run และ test case เท่านั้น แต่ใครที่ได้ key ไปจะอ่านข้อมูลและรายงานผลในนามคุณได้ เก็บไว้ในเครื่องของคุณเอง และเพิกถอนทันทีถ้ารั่ว"
 }

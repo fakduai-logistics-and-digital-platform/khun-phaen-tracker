@@ -455,6 +455,7 @@ mod tests {
             profile: "{}".into(),
             discord_id: None,
             created_at: String::new(),
+            key_scope: None,
         }
     }
     fn apply(

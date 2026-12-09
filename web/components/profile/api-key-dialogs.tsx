@@ -17,8 +17,11 @@ import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/lib/i18n";
 import { ConnectGuide, CopyButton } from "./api-key-connect";
 
+export type KeyScope = "full" | "runner";
+
 type CreateDialogProps = {
   open: boolean;
+  scope: KeyScope;
   name: string;
   busy: boolean;
   error: string;
@@ -31,6 +34,7 @@ type CreateDialogProps = {
 
 export function CreateKeyDialog({
   open,
+  scope,
   name,
   busy,
   error,
@@ -41,13 +45,20 @@ export function CreateKeyDialog({
   onClose,
 }: CreateDialogProps) {
   const { t } = useI18n();
+  const runner = scope === "runner";
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{createdKey ? t("apiKeys__created_title") : t("apiKeys__create")}</DialogTitle>
-          <DialogDescription>{createdKey ? t("apiKeys__created_desc") : t("apiKeys__create_desc")}</DialogDescription>
+          <DialogTitle>
+            {createdKey ? t("apiKeys__created_title") : t(runner ? "apiKeys__create_runner" : "apiKeys__create")}
+          </DialogTitle>
+          <DialogDescription>
+            {createdKey
+              ? t("apiKeys__created_desc")
+              : t(runner ? "apiKeys__create_runner_desc" : "apiKeys__create_desc")}
+          </DialogDescription>
         </DialogHeader>
 
         {createdKey ? (
@@ -55,13 +66,21 @@ export function CreateKeyDialog({
             <Alert>
               <TriangleAlert />
               <AlertTitle>{t("apiKeys__created_warning")}</AlertTitle>
-              <AlertDescription>{t("apiKeys__security_desc")}</AlertDescription>
+              <AlertDescription>{t(runner ? "apiKeys__runner_security_desc" : "apiKeys__security_desc")}</AlertDescription>
             </Alert>
             <div className="flex items-center gap-2">
               <Input readOnly value={createdKey} aria-label={t("apiKeys__col_key")} className="font-mono text-xs" />
               <CopyButton value={createdKey} label={t("apiKeys__col_key")} />
             </div>
-            <ConnectGuide apiKey={createdKey} url={mcpUrl} />
+            {runner ? (
+              <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
+                <li>{t("apiKeys__runner_step_open")}</li>
+                <li>{t("apiKeys__runner_step_paste")}</li>
+                <li>{t("apiKeys__runner_step_workspace")}</li>
+              </ol>
+            ) : (
+              <ConnectGuide apiKey={createdKey} url={mcpUrl} />
+            )}
             <DialogFooter>
               <Button type="button" onClick={onClose}>
                 {t("apiKeys__done")}
@@ -76,6 +95,12 @@ export function CreateKeyDialog({
             }}
             className="space-y-4"
           >
+            {runner && (
+              <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                <li>{t("apiKeys__runner_can")}</li>
+                <li>{t("apiKeys__runner_cannot")}</li>
+              </ul>
+            )}
             <FieldGroup>
               <Field data-invalid={!!error}>
                 <FieldLabel htmlFor="api-key-name">{t("apiKeys__name_label")}</FieldLabel>
@@ -97,7 +122,7 @@ export function CreateKeyDialog({
               </Button>
               <Button type="submit" disabled={busy || !name.trim()}>
                 {busy && <Spinner />}
-                {t("apiKeys__create")}
+                {t(runner ? "apiKeys__create_runner" : "apiKeys__create")}
               </Button>
             </DialogFooter>
           </form>
