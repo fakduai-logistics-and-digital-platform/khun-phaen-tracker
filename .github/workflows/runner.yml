@@ -1,0 +1,66 @@
+name: Test runner (kp-runner)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "runner/**"
+      - ".github/workflows/runner.yml"
+    tags: ["runner-v*"]
+  pull_request:
+    paths:
+      - "runner/**"
+      - ".github/workflows/runner.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: kp-runner-macos-arm64
+            file: kp-runner
+          - os: macos-15-intel
+            name: kp-runner-macos-x64
+            file: kp-runner
+          - os: windows-latest
+            name: kp-runner-windows-x64
+            file: kp-runner.exe
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: runner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: runner
+      - run: cargo test
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: runner/target/release/${{ matrix.file }}
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/runner-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - run: |
+          cd dist
+          for d in *; do (cd "$d" && zip -q "../$d.zip" *); done
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip

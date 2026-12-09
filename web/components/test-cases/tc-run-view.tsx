@@ -17,6 +17,7 @@ import type { Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { tOr } from "@/components/workspace/t-or";
 import { TcFailReasonDialog } from "./tc-fail-reason-dialog";
+import { TcRunnerDialog } from "./tc-runner-dialog";
 import { TcRunRunner } from "./tc-run-runner";
 import { TcRunSummary } from "./tc-run-summary";
 import { RUN_CASE_STATUSES, RUN_ROW_TONE } from "./tc-options";
@@ -149,6 +150,7 @@ export function TcRunView({
                     {t("tc__runner_start")}
                   </Button>
                 )}
+                <TcRunnerDialog runId={detail.id} />
                 <Button
                   type="button"
                   size="sm"

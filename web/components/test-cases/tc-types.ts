@@ -22,6 +22,17 @@ export type TestCaseAttachment = {
 
 export type TestCasePriority = "high" | "medium" | "low";
 
+export type AutomationAction = {
+  type: "goto" | "click" | "fill" | "select" | "press" | "expect_text" | "expect_url" | "wait";
+  url?: string;
+  selector?: string;
+  text?: string | null;
+  value?: string;
+  key?: string;
+  contains?: string;
+  ms?: number;
+};
+
 export type TestCase = {
   id: string;
   test_no: number;
@@ -46,6 +57,7 @@ export type TestCase = {
   dev_note?: string;
   test_note?: string;
   attachments: TestCaseAttachment[];
+  automation?: AutomationAction[];
   project_id?: string;
   updated_at?: string;
   passed_at?: string | null;
@@ -190,6 +202,7 @@ export function mapBackendToFrontend(tc: any): TestCase {
     dev_note: tc.dev_note || "",
     test_note: tc.test_note || "",
     attachments: tc.attachments || [],
+    automation: Array.isArray(tc.automation) ? tc.automation : [],
     project_id: tc.project_id || "",
     updated_at: tc.updated_at,
     passed_at: tc.passed_at ?? null,

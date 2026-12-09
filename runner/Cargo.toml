@@ -1,0 +1,28 @@
+[package]
+name = "kp-runner"
+version = "0.1.0"
+edition = "2021"
+description = "Record and replay browser tests for Khun Phaen Tracker test cases"
+license = "MIT"
+
+[[bin]]
+name = "kp-runner"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+chromiumoxide = { version = "0.7", default-features = false, features = ["tokio-runtime"] }
+clap = { version = "4", features = ["derive"] }
+crossterm = "0.28"
+dirs = "5"
+futures = "0.3"
+ratatui = "0.29"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+
+[profile.release]
+lto = true
+strip = true
+opt-level = "s"

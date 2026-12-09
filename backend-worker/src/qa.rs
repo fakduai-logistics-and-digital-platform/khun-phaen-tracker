@@ -25,7 +25,20 @@ const FIELDS: &[&str] = &[
     "step_format",
     "gherkin_steps",
     "classic_steps",
+    "automation",
 ];
+const AUTOMATION_ACTIONS: &[&str] = &[
+    "goto",
+    "click",
+    "fill",
+    "select",
+    "press",
+    "expect_text",
+    "expect_url",
+    "wait",
+];
+const MAX_AUTOMATION_ACTIONS: usize = 300;
+const MAX_AUTOMATION_FIELD: usize = 2000;
 pub async fn workspace(
     req: &mut Request,
     env: &Env,
@@ -311,6 +324,7 @@ pub async fn resource(
     let fields: &[&str] = match action {
         None => FIELDS,
         Some("steps") => &["step_format", "classic_steps", "gherkin_steps"],
+        Some("automation") => &["automation"],
         Some("status") => &["status"],
         Some("fixed") => &["fixed"],
         Some("assign-dev") => &["assign_dev"],
@@ -434,6 +448,34 @@ async fn check_project(env: &Env, ws: &str, project: &str) -> Result<Option<&'st
     }
     Ok(None)
 }
+/// Recorded browser actions: a bounded list of known action types with short string fields.
+fn invalid_automation(automation: &Value) -> Option<&'static str> {
+    let list = match automation {
+        Value::Null => return None,
+        Value::Array(list) => list,
+        _ => return Some("automation must be a list of actions"),
+    };
+    if list.len() > MAX_AUTOMATION_ACTIONS {
+        return Some("Too many automation actions");
+    }
+    for action in list {
+        let Some(kind) = action["type"].as_str() else {
+            return Some("Automation action needs a type");
+        };
+        if !AUTOMATION_ACTIONS.contains(&kind) {
+            return Some("Unknown automation action type");
+        }
+        let too_long = action.as_object().is_some_and(|fields| {
+            fields
+                .values()
+                .any(|v| v.as_str().is_some_and(|t| t.len() > MAX_AUTOMATION_FIELD))
+        });
+        if too_long {
+            return Some("Automation action field too long");
+        }
+    }
+    None
+}
 async fn validate(env: &Env, ws: &str, value: &mut Value) -> Result<Option<&'static str>> {
     for (key, allowed) in [
         ("priority", &["low", "medium", "high", "urgent"] as &[&str]),
@@ -464,6 +506,9 @@ async fn validate(env: &Env, ws: &str, value: &mut Value) -> Result<Option<&'sta
     }
     if http::text(value, "name").trim().is_empty() {
         return Ok(Some("Test case name required"));
+    }
+    if let Some(error) = invalid_automation(&value["automation"]) {
+        return Ok(Some(error));
     }
     let mut project = normalized_project(value);
     if let Some(suite) = value["suite_id"]
