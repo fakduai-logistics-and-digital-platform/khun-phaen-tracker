@@ -27,6 +27,7 @@ import {
   Eye,
   EyeOff,
   GanttChart,
+  Grid3x3,
   GripVertical,
   List,
   RotateCcw,
@@ -47,6 +48,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   Columns3,
   Table,
   GanttChart,
+  Grid3x3,
   UsersRound,
 };
 
@@ -55,6 +57,7 @@ const DEFAULT_TABS: TabConfig[] = [
   { id: "calendar", label: "calendar", icon: "CalendarDays", enabled: true },
   { id: "kanban", label: "kanban", icon: "Columns3", enabled: true },
   { id: "table", label: "table", icon: "Table", enabled: true },
+  { id: "sheet", label: "sheet", icon: "Grid3x3", enabled: true },
   { id: "gantt", label: "gantt", icon: "GanttChart", enabled: true },
   { id: "workload", label: "workload", icon: "UsersRound", enabled: true },
 ];

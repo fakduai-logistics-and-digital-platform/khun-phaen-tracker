@@ -129,7 +129,7 @@ export interface TaskComment {
   updated_at?: string;
 }
 
-export type ViewMode = "list" | "calendar" | "kanban" | "table" | "gantt" | "workload" | "dependency";
+export type ViewMode = "list" | "calendar" | "kanban" | "table" | "sheet" | "gantt" | "workload" | "dependency";
 
 export interface FilterOptions {
   startDate?: string;

@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Columns3,
   GanttChart,
+  Grid3x3,
   List,
   Plus,
   Settings2,
@@ -23,6 +24,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   Columns3,
   Table,
   GanttChart,
+  Grid3x3,
   UsersRound,
 };
 

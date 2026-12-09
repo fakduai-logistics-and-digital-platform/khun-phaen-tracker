@@ -52,6 +52,7 @@
   "tabs__calendar": "ปฏิทิน",
   "tabs__kanban": "กระดาน",
   "tabs__table": "ตาราง",
+  "tabs__sheet": "ชีต",
   "tabs__gantt": "แผนงาน",
   "tabs__workload": "ภาระงาน",
   "tabs__dependency": "ผังเชื่อมโยง",
@@ -850,6 +851,8 @@
     "พ.ย.",
     "ธ.ค."
   ],
+  "pagination__custom": "กำหนดเอง…",
+  "pagination__custom_label": "จำนวนแถวต่อหน้า 1 ถึง {max}",
   "pagination__showing": "แสดง {from} ถึง {to} จาก {total}",
   "pagination__per_page": "ต่อหน้า",
   "pagination__previous": "ก่อนหน้า",

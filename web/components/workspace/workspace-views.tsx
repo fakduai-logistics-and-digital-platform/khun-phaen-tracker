@@ -4,6 +4,7 @@ import type { Assignee, Project, Sprint, Task } from "@/lib/types";
 import { CalendarView } from "./calendar-view";
 import { GanttView } from "./gantt-view";
 import { KanbanBoard } from "./kanban-board";
+import { SheetView } from "./sheet-view";
 import { TableView } from "./table-view";
 import { TaskList } from "./task-list";
 import { TaskViewPlaceholder } from "./task-view-placeholder";
@@ -77,7 +78,7 @@ export function WorkspaceViews({
     <div className="mt-8">
       {loadingData && filteredTasks.length === 0 ? (
         <TaskViewPlaceholder loading />
-      ) : (currentView === "table" ? allTasks.length === 0 : filteredTasks.length === 0) ? (
+      ) : (currentView === "table" || currentView === "sheet" ? allTasks.length === 0 : filteredTasks.length === 0) ? (
         <TaskViewPlaceholder loading={false} />
       ) : currentView === "kanban" ? (
         <div className={FADE_IN}>
@@ -125,6 +126,17 @@ export function WorkspaceViews({
             onTaskUpdate={onTaskUpdate}
             onChecklistToggle={onChecklistToggle}
             onExportQR={onExportQR}
+          />
+        </div>
+      ) : currentView === "sheet" ? (
+        <div className={FADE_IN}>
+          <SheetView
+            tasks={allTasks}
+            sprints={sprints}
+            assignees={assignees}
+            onTaskUpdate={onTaskUpdate}
+            onStatusChange={onStatusChange}
+            onPriorityChange={onPriorityChange}
           />
         </div>
       ) : currentView === "gantt" ? (

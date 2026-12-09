@@ -1,6 +1,6 @@
 import { writable } from "@/lib/store";
 
-export type TabId = "list" | "calendar" | "kanban" | "table" | "gantt" | "workload";
+export type TabId = "list" | "calendar" | "kanban" | "table" | "gantt" | "workload" | "sheet";
 
 export interface TabConfig {
   id: TabId;
@@ -14,6 +14,7 @@ const DEFAULT_TABS: TabConfig[] = [
   { id: "calendar", label: "ปฏิทิน", icon: "CalendarDays", enabled: true },
   { id: "kanban", label: "Kanban", icon: "Columns3", enabled: true },
   { id: "table", label: "ตาราง", icon: "Table", enabled: true },
+  { id: "sheet", label: "ชีต", icon: "Grid3x3", enabled: true },
   { id: "gantt", label: "แผนงาน", icon: "GanttChart", enabled: true },
   { id: "workload", label: "Workload", icon: "UsersRound", enabled: true },
 ];

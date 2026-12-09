@@ -1,12 +1,16 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-const PAGE_SIZES = [10, 20, 30, 40, 50];
+const PAGE_SIZES = [10, 20, 30, 40, 50, 100];
+const CUSTOM = "custom";
+const MAX_PAGE_SIZE = 500;
 
 type PaginationFooterProps = {
   currentPage?: number;
@@ -35,7 +39,15 @@ export function PaginationFooter({
   const { t } = useI18n();
   const first = currentPage <= 1;
   const last = currentPage >= totalPages;
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customDraft, setCustomDraft] = useState("");
+  const customInput = useRef<HTMLInputElement>(null);
   const sizes = PAGE_SIZES.includes(pageSize) ? PAGE_SIZES : [...PAGE_SIZES, pageSize].sort((a, b) => a - b);
+
+  function applyCustom() {
+    const size = Math.min(MAX_PAGE_SIZE, Math.floor(Number(customDraft)));
+    if (size >= 1 && size !== pageSize) onPageSizeChange?.(size);
+  }
 
   function go(page: number) {
     if (page < 1 || page > totalPages || page === currentPage) return;
@@ -45,18 +57,59 @@ export function PaginationFooter({
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 border-t px-4 py-3">
       <div className="flex items-center gap-2">
-        <Select value={String(pageSize)} onValueChange={(value) => onPageSizeChange?.(Number(value))}>
-          <SelectTrigger className="h-8 w-[70px]" aria-label={t("users__rows_per_page")}>
+        <Select
+          value={String(pageSize)}
+          onValueChange={(value) => {
+            if (value === CUSTOM) {
+              setCustomDraft(String(pageSize));
+              setCustomOpen(true);
+            } else {
+              setCustomOpen(false);
+              onPageSizeChange?.(Number(value));
+            }
+          }}
+        >
+          <SelectTrigger className="h-8 w-[76px]" aria-label={t("users__rows_per_page")}>
             <SelectValue />
           </SelectTrigger>
-          <SelectContent side="top">
+          <SelectContent
+            side="top"
+            onCloseAutoFocus={(e) => {
+              // Closing the list would hand focus back to the trigger and away from the custom field.
+              if (!customInput.current) return;
+              e.preventDefault();
+              setTimeout(() => {
+                customInput.current?.focus();
+                customInput.current?.select();
+              }, 0);
+            }}
+          >
             {sizes.map((size) => (
               <SelectItem key={size} value={String(size)}>
                 {size}
               </SelectItem>
             ))}
+            <SelectItem value={CUSTOM}>{t("pagination__custom")}</SelectItem>
           </SelectContent>
         </Select>
+        {customOpen && (
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={MAX_PAGE_SIZE}
+            value={customDraft}
+            onChange={(e) => setCustomDraft(e.target.value)}
+            onBlur={applyCustom}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") applyCustom();
+              else if (e.key === "Escape") setCustomOpen(false);
+            }}
+            ref={customInput}
+            aria-label={t("pagination__custom_label", { max: MAX_PAGE_SIZE })}
+            className="h-8 w-20 tabular-nums"
+          />
+        )}
         <span className="text-sm font-medium">{t("users__rows_per_page")}</span>
         <span className="ms-2 text-sm text-muted-foreground tabular-nums">
           {t("pagination__showing", {
