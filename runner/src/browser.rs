@@ -21,6 +21,8 @@ use tokio::{task::JoinHandle, time::sleep};
 
 const RECORDER_JS: &str = include_str!("recorder.js");
 const STEP_TIMEOUT: Duration = Duration::from_secs(10);
+// A cold first start (new profile, Rosetta, slow Windows disks) can take longer than the library's 20 s default.
+const BROWSER_START_TIMEOUT: Duration = Duration::from_secs(60);
 
 pub struct Session {
     pub browser: Browser,
@@ -39,7 +41,8 @@ impl Session {
         let mut builder = BrowserConfig::builder()
             .chrome_executable(exe)
             .window_size(1280, 800)
-            .viewport(None);
+            .viewport(None)
+            .launch_timeout(BROWSER_START_TIMEOUT);
         if headed {
             builder = builder.with_head();
         }

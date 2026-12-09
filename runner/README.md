@@ -5,7 +5,15 @@ It works on macOS and Windows and uses the Google Chrome or Microsoft Edge that 
 
 ## Install
 
-Download the zip for your system from the `runner-v*` release and unzip it, or build it yourself:
+Download the zip for your system from the `runner-v*` release and unzip it.
+
+- macOS: use `kp-runner-macos-arm64` on Apple Silicon (M1 and later) and `kp-runner-macos-x64` on Intel.
+  The binary is not signed, so macOS blocks it the first time. In Terminal run
+  `xattr -d com.apple.quarantine ./kp-runner` once in the folder you unzipped it to.
+- Windows: use `kp-runner-windows-x64` and run `kp-runner.exe` from PowerShell or Windows Terminal.
+  If SmartScreen warns about it, choose More info → Run anyway.
+
+Or build it yourself:
 
 ```sh
 cd runner

@@ -1,6 +1,6 @@
 [package]
 name = "kp-runner"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Record and replay browser tests for Khun Phaen Tracker test cases"
 license = "MIT"

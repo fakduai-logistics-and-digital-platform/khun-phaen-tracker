@@ -60,6 +60,8 @@ jobs:
           path: dist
       - run: |
           cd dist
+          # Artifacts drop the executable bit; restore it so the macOS binary runs after unzip.
+          chmod +x */kp-runner
           for d in *; do (cd "$d" && zip -q "../$d.zip" *); done
       - uses: softprops/action-gh-release@v2
         with:
