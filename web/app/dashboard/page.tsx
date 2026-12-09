@@ -14,6 +14,7 @@ import { ThemeSwitch } from "@/components/theme-switch";
 import { AuthenticatedLayout } from "@/components/layout/authenticated-layout";
 import { Header } from "@/components/layout/header";
 import { Main } from "@/components/layout/main";
+import { DashboardAgenda } from "@/components/dashboard/dashboard-agenda";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { DashboardToolbar, type SortKey } from "@/components/dashboard/dashboard-toolbar";
 import { DeleteWorkspaceDialog } from "@/components/dashboard/delete-workspace-dialog";
@@ -298,6 +299,8 @@ export default function DashboardPage() {
             onOpenHub={() => enterWorkspace({ ...MY_TASKS_HUB, created_at: new Date().toISOString() })}
             onCreate={() => setFormOpen(true)}
           />
+
+          <DashboardAgenda />
 
           <OfflineTasksSection
             workspaces={workspaces}

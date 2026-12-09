@@ -18,7 +18,7 @@ import { PaginationFooter } from "@/components/shared/pagination-footer";
 import { useStore } from "@/lib/store";
 import { columnSettings } from "@/lib/stores/columnSettings";
 import { currentWorkspaceShortName } from "@/lib/stores/workspace";
-import type { Task } from "@/lib/types";
+import type { Sprint, Task } from "@/lib/types";
 import { KanbanCard, KanbanCardView } from "./kanban-card";
 import { KanbanColumn, type ColumnStatus } from "./kanban-column";
 import { useFlipLayout } from "./use-flip-layout";
@@ -48,6 +48,9 @@ export interface KanbanBoardProps {
   onEdit?: (task: Task) => void;
   onAdd?: (status: Task["status"]) => void;
   onDelete?: (id: string | number) => void;
+  onDuplicate?: (task: Task) => void;
+  onTaskUpdate?: (detail: { id: string | number; updates: Partial<Task> }) => void;
+  sprints?: Sprint[];
   onDragState?: (detail: { dragging: boolean }) => void;
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (size: number) => void;
@@ -63,6 +66,9 @@ export function KanbanBoard({
   onEdit,
   onAdd,
   onDelete,
+  onDuplicate,
+  onTaskUpdate,
+  sprints,
   onDragState,
   onPageChange,
   onPageSizeChange,
@@ -160,6 +166,19 @@ export function KanbanBoard({
     finishDrag();
   }
 
+  function moveTask(task: Task, status: Task["status"]) {
+    onMove?.({ id: task.id!, newStatus: status });
+    window.setTimeout(() => {
+      rootRef.current?.querySelector<HTMLElement>(`[data-flip-id="${String(task.id)}"]`)?.focus();
+    }, 150);
+  }
+
+  function shiftTask(task: Task, direction: -1 | 1) {
+    const from = task.status === "pending" ? "todo" : task.status;
+    const target = COLUMN_ORDER[COLUMN_ORDER.indexOf(from as ColumnStatus) + direction];
+    if (target) moveTask(task, target);
+  }
+
   const activeTask = activeId
     ? COLUMN_ORDER.flatMap((status) => columns[status]).find((task) => String(task.id) === activeId)
     : undefined;
@@ -190,6 +209,14 @@ export function KanbanBoard({
                     shortName={shortName}
                     onEdit={onEdit}
                     onDelete={onDelete}
+                    onDuplicate={onDuplicate}
+                    onRename={onTaskUpdate && ((item, title) => onTaskUpdate({ id: item.id!, updates: { title } }))}
+                    onStatusChange={moveTask}
+                    onShift={shiftTask}
+                    sprints={sprints}
+                    onMoveToSprint={
+                      onTaskUpdate && ((item, sprintId) => onTaskUpdate({ id: item.id!, updates: { sprint_id: sprintId } }))
+                    }
                   />
                 ))}
               </SortableContext>

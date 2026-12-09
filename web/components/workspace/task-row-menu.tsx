@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardCopy, Copy, Edit2, Eye, Flag, Hash, Link2, Trash2, Type } from "lucide-react";
+import { ArrowRightLeft, ClipboardCopy, Copy, Edit2, Eye, Flag, Hash, Link2, Pencil, Trash2, Type } from "lucide-react";
 import { toast } from "sonner";
 import {
   ContextMenuContent,
@@ -27,8 +27,10 @@ import { tOr } from "./t-or";
 export type TaskRowMenuHandlers = {
   task: Task;
   shortName: string | null;
-  onPreview: (task: Task) => void;
+  onPreview?: (task: Task) => void;
   onEdit: (task: Task) => void;
+  onRename?: () => void;
+  onStatusChange?: (task: Task, status: Task["status"]) => void;
   onDuplicate: (task: Task) => void;
   sprints: Sprint[];
   onMoveToSprint: (task: Task, sprintId: string | number | null) => void;
@@ -63,6 +65,8 @@ const CONTEXT: Primitives = {
 };
 
 /** Human-readable key such as `VDM-97`, falling back to the raw id for tasks without a number. */
+const MOVE_STATUSES: Task["status"][] = ["todo", "in-progress", "in-test", "tested", "done"];
+
 export function taskKey(task: Task, shortName: string | null) {
   return task.task_number
     ? `${task.workspace_short_name || shortName || "TASK"}-${task.task_number}`
@@ -75,6 +79,8 @@ function TaskRowMenuItems({
   shortName,
   onPreview,
   onEdit,
+  onRename,
+  onStatusChange,
   onDuplicate,
   sprints,
   onMoveToSprint,
@@ -103,14 +109,37 @@ function TaskRowMenuItems({
 
   return (
     <>
-      <Item onSelect={() => onPreview(task)}>
-        <Eye />
-        {tOr(t, "tableView__quick_preview", "Quick preview")}
-      </Item>
+      {onPreview && (
+        <Item onSelect={() => onPreview(task)}>
+          <Eye />
+          {tOr(t, "tableView__quick_preview", "Quick preview")}
+        </Item>
+      )}
       <Item onSelect={() => onEdit(task)}>
         <Edit2 />
         {t("taskList__edit")}
       </Item>
+      {onRename && (
+        <Item onSelect={onRename}>
+          <Pencil />
+          {t("taskMenu__rename")}
+        </Item>
+      )}
+      {onStatusChange && (
+        <Sub>
+          <SubTrigger>
+            <ArrowRightLeft />
+            {t("taskMenu__move_to_status")}
+          </SubTrigger>
+          <SubContent>
+            {MOVE_STATUSES.map((status) => (
+              <Item key={status} disabled={task.status === status} onSelect={() => onStatusChange(task, status)}>
+                {t(`taskList__status_${status.replace("-", "_")}`)}
+              </Item>
+            ))}
+          </SubContent>
+        </Sub>
+      )}
       <Item onSelect={() => onDuplicate(task)}>
         <Copy />
         {t("taskMenu__duplicate")}
@@ -179,9 +208,12 @@ export function TaskDropdownContent(props: TaskRowMenuHandlers) {
   );
 }
 
-export function TaskContextContent(props: TaskRowMenuHandlers) {
+export function TaskContextContent({
+  onCloseAutoFocus,
+  ...props
+}: TaskRowMenuHandlers & { onCloseAutoFocus?: (event: Event) => void }) {
   return (
-    <ContextMenuContent className="w-52" onClick={(e) => e.stopPropagation()}>
+    <ContextMenuContent className="w-52" onClick={(e) => e.stopPropagation()} onCloseAutoFocus={onCloseAutoFocus}>
       <TaskRowMenuItems ui={CONTEXT} {...props} />
     </ContextMenuContent>
   );

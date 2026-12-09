@@ -88,6 +88,9 @@ export function WorkspaceViews({
             onEdit={onEdit}
             onAdd={onAddTask}
             onDelete={onDelete}
+            onDuplicate={onDuplicate}
+            onTaskUpdate={onTaskUpdate}
+            sprints={sprints}
             onDragState={onDragState}
           />
         </div>
