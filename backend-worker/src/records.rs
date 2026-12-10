@@ -1,5 +1,5 @@
 //! D1 record operations shared by the HTTP domain handlers. SQL values are always bound.
-use crate::{auth::User, db, http};
+use crate::{auth::User, db, http, pagination::positive_or_one};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use wasm_bindgen::JsValue;
@@ -116,15 +116,10 @@ pub fn query(req: &Request) -> Result<std::collections::HashMap<String, String>>
         .collect())
 }
 pub fn page(q: &std::collections::HashMap<String, String>, default: i64, max: i64) -> (i64, i64) {
+    assert!(max >= 1);
     (
-        q.get("page")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(1)
-            .clamp(1, 1_000_000),
-        q.get("limit")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(default)
-            .clamp(1, max),
+        positive_or_one(q.get("page").and_then(|v| v.parse().ok()).unwrap_or(1)).min(1_000_000),
+        positive_or_one(q.get("limit").and_then(|v| v.parse().ok()).unwrap_or(default)).min(max),
     )
 }
 pub async fn values(env: &Env, workspace: &str, kind: &str) -> Result<Vec<Value>> {

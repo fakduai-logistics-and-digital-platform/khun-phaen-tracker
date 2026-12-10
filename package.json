@@ -11,6 +11,7 @@
 		"worker:migrate:local": "wrangler d1 migrations apply khun-phaen --local --config backend-worker/wrangler.jsonc",
 		"worker:check": "cargo check --manifest-path backend-worker/Cargo.toml --target wasm32-unknown-unknown",
 		"worker:test": "cargo test --manifest-path backend-worker/Cargo.toml",
+		"worker:verify": "cargo anneal verify --request backend-worker/verification/pagination/request.json",
 		"worker:build": "cd backend-worker && worker-build --release",
 		"worker:setup": "node scripts/prepare-worker.mjs",
 		"worker:smoke": "node scripts/test-worker.mjs",

@@ -1,0 +1,36 @@
+name: Verify Rust pagination with Anneal
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pagination:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-anneal
+        run: cargo install --locked cargo-anneal --version 0.2.0-alpha.17
+
+      - name: Install Anneal toolchain
+        run: cargo anneal setup
+
+      - name: Verify pagination helper
+        run: npm run worker:verify -- --receipt-out backend-worker/target/anneal-pagination-receipt.json
+
+      - name: Upload verification receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: anneal-pagination-receipt-${{ github.run_id }}
+          path: backend-worker/target/anneal-pagination-receipt.json
+          if-no-files-found: ignore
+          retention-days: 30

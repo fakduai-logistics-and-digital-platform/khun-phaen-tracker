@@ -61,6 +61,27 @@ npm test -- --project unit src/lib/api-fetch.test.ts src/lib/task-pagination.tes
 
 `worker:smoke` creates a temporary local D1/DO state directory, starts a temporary Worker on port 8798, tests real HTTP/WebSocket behavior, and stops it and deletes its test state. It refuses a production URL. It tests bootstrap, login, UUIDs, unauthorized workspace access, CRUD persistence, immutable identity fields, explicit null updates, backend-only events and session revocation. It then runs `tests/parity.mjs` against fake S3/AI/webhook services (`scripts/worker-test-services.mjs`): profile/admin, metadata and My Tasks filters/paging/archive/numbering/concurrency, personal notifications, QA suites/cases/runs and public pages, multipart attachments and comments with SigV4 verification and failed-upload compensation, AI settings, and scheduled webhook/report jobs with cascades. It does not upload to the remote RustFS service.
 
+## Verify pagination with Anneal
+
+Run the proof on x86-64 Linux from the repository root. The published Anneal
+toolchain is available for this platform. GitHub Actions also provides a
+manual **Verify Rust pagination with Anneal** workflow; its run uploads the
+verification receipt as a downloadable artifact for 30 days.
+
+```sh
+cargo install --locked cargo-anneal --version 0.2.0-alpha.17
+cargo anneal setup
+npm run worker:verify
+```
+
+The proof checks the production `src/pagination.rs` helper used by
+`records::page` for the page number and page size. For every signed 64-bit
+input, the helper returns `max(input, 1)`. The scope is this Rust helper and
+the compiler configuration in the Anneal receipt. The Worker tests exercise
+query parsing, upper limits, and the Wasm runtime.
+
+To save a JSON receipt, run `npm run worker:verify -- --receipt-out /path/to/receipt.json`.
+
 ## Turnstile on login
 
 Login can require a Cloudflare Turnstile challenge. It is off until both keys exist:
