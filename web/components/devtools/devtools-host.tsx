@@ -13,7 +13,7 @@ import { ContrastChecker } from "./contrast-checker";
 import { CsvJsonViewer } from "./csv-json-viewer";
 import { DiffChecker } from "./diff-checker";
 import { EncoderDecoder } from "./encoder-decoder";
-import { HtmlPreview } from "./html-preview";
+import { CodeEditor } from "./code-editor";
 import { ImageOptimizer } from "./image-optimizer";
 import { JsonYamlConverter } from "./json-yaml-converter";
 import { QuickNotes } from "./quick-notes";
@@ -66,7 +66,7 @@ export function DevToolsHost() {
     <>
       {open.bookmarkManager && <BookmarkManager onClose={close("bookmarkManager")} />}
       {open.quickNotes && <QuickNotes onClose={close("quickNotes")} />}
-      {open.htmlPreview && <HtmlPreview onClose={close("htmlPreview")} />}
+      {open.htmlPreview && <CodeEditor onClose={close("htmlPreview")} />}
       {open.regexTester && <RegexTester onClose={close("regexTester")} />}
       {open.jsonYamlConverter && <JsonYamlConverter onClose={close("jsonYamlConverter")} />}
       {open.apiTester && <ApiTester onClose={close("apiTester")} />}
