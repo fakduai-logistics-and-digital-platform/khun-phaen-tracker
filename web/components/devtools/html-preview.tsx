@@ -73,7 +73,7 @@ export function HtmlPreview({ onClose }: { onClose: () => void }) {
     >
       <div className="flex min-h-48 flex-1 flex-col gap-2">
         <Label htmlFor="html-preview-code">{codeLabel}</Label>
-        <div className="relative min-h-0 flex-1 rounded-md border bg-muted/30 font-mono text-sm leading-6">
+        <div className="relative min-h-0 flex-1 rounded-md border bg-muted/30 font-mono text-base leading-6 md:text-sm">
           <div
             ref={highlightRef}
             aria-hidden="true"
