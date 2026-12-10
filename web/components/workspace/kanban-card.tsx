@@ -7,6 +7,7 @@ import { MoreHorizontal } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import {
   DropdownMenu,
@@ -20,6 +21,12 @@ import { cn } from "@/lib/utils";
 import { KanbanCardChips, TaskTypeIcon } from "./kanban-card-chips";
 import { KanbanCardTitleInput } from "./kanban-card-title";
 import { TaskContextContent } from "./task-row-menu";
+
+interface CardSelection {
+  checked: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+}
 
 export interface KanbanCardProps {
   task: Task;
@@ -35,9 +42,10 @@ export interface KanbanCardProps {
   onShift?: (task: Task, direction: -1 | 1) => void;
   sprints?: Sprint[];
   onMoveToSprint?: (task: Task, sprintId: string | number | null) => void;
+  selection?: CardSelection;
 }
 
-type ViewProps = Pick<KanbanCardProps, "task" | "done" | "enabledColumns" | "shortName" | "onEdit" | "onDelete"> &
+type ViewProps = Pick<KanbanCardProps, "task" | "done" | "enabledColumns" | "shortName" | "onEdit" | "onDelete" | "selection"> &
   React.ComponentProps<typeof Card> & {
     renaming?: boolean;
     onRenameCommit?: (title: string) => void;
@@ -55,34 +63,63 @@ export function KanbanCardView({
   renaming,
   onRenameCommit,
   onRenameCancel,
+  selection,
   className,
   ...props
 }: ViewProps) {
   const { t } = useI18n();
   const taskId = task.task_number ? `${task.workspace_short_name || shortName || "TASK"}-${task.task_number}` : "";
   const assignee = enabledColumns.get("assignee") ? task.assignees?.[0] : undefined;
+  const summary = task.notes?.split("\n").find((line) => line.trim())?.trim();
 
   return (
     <Card
       {...props}
-      className={cn("group cursor-pointer gap-2 rounded-lg p-3 transition-shadow hover:shadow-card-hover", className)}
+      className={cn(
+        "min-w-0 cursor-pointer gap-1.5 rounded-lg p-3 shadow-none transition-[border-color,box-shadow] outline-none hover:border-ring/40 hover:shadow-sm focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        className,
+      )}
     >
-      <div className="flex h-5 items-center gap-1.5">
-        <TaskTypeIcon type={task.task_type} />
-        <span className="truncate text-xs font-medium text-muted-foreground tabular-nums">{taskId}</span>
-        <div className="ml-auto flex items-center gap-1">
+      <div className="flex items-start gap-1.5">
+        {selection && (
+          <Checkbox
+            checked={selection.checked}
+            disabled={selection.disabled}
+            onCheckedChange={selection.onToggle}
+            onClick={(event) => event.stopPropagation()}
+            aria-label={t("kanbanBoard__select_task", { title: task.title })}
+            className="relative mt-0.5 mr-1 size-5 before:absolute before:-inset-2.5 before:content-['']"
+          />
+        )}
+        <div className="mt-1 empty:hidden">
+          <TaskTypeIcon type={task.task_type} />
+        </div>
+        <div className="min-w-0 flex-1">
+          {renaming ? (
+            <KanbanCardTitleInput
+              title={task.title}
+              onCommit={(title) => onRenameCommit?.(title)}
+              onCancel={() => onRenameCancel?.()}
+            />
+          ) : (
+            <h4 className={cn("line-clamp-3 text-sm font-semibold wrap-break-word", done && "text-muted-foreground")}>
+              {task.title}
+            </h4>
+          )}
+        </div>
+        {!selection && (onEdit || onDelete) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="size-6 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+                size="icon-xs"
+                className="-mt-1 -mr-1 text-muted-foreground any-pointer-coarse:size-10"
                 onClick={(e) => e.stopPropagation()}
                 onPointerDown={(e) => e.stopPropagation()}
-                aria-label={t("kanbanBoard__edit")}
+                aria-label={t("kanbanBoard__task_actions", { title: task.title })}
               >
-                <MoreHorizontal />
+                <MoreHorizontal aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -90,39 +127,48 @@ export function KanbanCardView({
               onClick={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
             >
-              <DropdownMenuItem onSelect={() => onEdit?.(task)}>{t("kanbanBoard__edit")}</DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" onSelect={() => onDelete?.(task.id!)}>
-                {t("kanbanBoard__delete")}
-              </DropdownMenuItem>
+              {onEdit && <DropdownMenuItem onSelect={() => onEdit(task)}>{t("kanbanBoard__edit")}</DropdownMenuItem>}
+              {onDelete && (
+                <DropdownMenuItem variant="destructive" onSelect={() => onDelete(task.id!)}>
+                  {t("kanbanBoard__delete")}
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
-          {assignee && (
-            <Avatar className="size-5" title={assignee.name}>
-              <AvatarFallback className="text-xs">{assignee.name?.[0]?.toUpperCase() || "?"}</AvatarFallback>
-            </Avatar>
-          )}
-        </div>
+        )}
       </div>
 
-      {renaming ? (
-        <KanbanCardTitleInput title={task.title} onCommit={(v) => onRenameCommit?.(v)} onCancel={() => onRenameCancel?.()} />
-      ) : (
-        <h4 className={cn("line-clamp-3 text-sm leading-snug font-medium break-words", done && "text-muted-foreground")}>
-          {task.title}
-        </h4>
-      )}
+      {summary && <p className="truncate text-xs leading-relaxed text-muted-foreground">{summary}</p>}
 
-      <KanbanCardChips task={task} enabledColumns={enabledColumns} />
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5 empty:hidden">
+        <KanbanCardChips task={task} enabledColumns={enabledColumns} />
+        {(taskId || assignee) && (
+          <div className="ml-auto flex min-w-0 items-center gap-1.5">
+            {taskId && (
+              <span className="truncate text-xs text-muted-foreground tabular-nums" title={taskId}>
+                {taskId}
+              </span>
+            )}
+            {assignee && (
+              <Avatar className="size-5 shrink-0" role="img" aria-label={assignee.name} title={assignee.name}>
+                <AvatarFallback className="text-xs" aria-hidden="true">
+                  {assignee.name?.[0]?.toUpperCase() || "?"}
+                </AvatarFallback>
+              </Avatar>
+            )}
+          </div>
+        )}
+      </div>
     </Card>
   );
 }
 
 export function KanbanCard(props: KanbanCardProps) {
-  const { task, shortName, sprints = [], onStatusChange, onShift, onRename, onDuplicate, onMoveToSprint } = props;
+  const { task, shortName, sprints = [], onStatusChange, onShift, onRename, onDuplicate, onMoveToSprint, selection } = props;
   const [renaming, setRenaming] = useState(false);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: String(task.id),
-    disabled: renaming,
+    disabled: renaming || Boolean(selection),
   });
 
   function stopRenaming() {
@@ -144,7 +190,7 @@ export function KanbanCard(props: KanbanCardProps) {
 
   return (
     <ContextMenu>
-      <ContextMenuTrigger asChild>
+      <ContextMenuTrigger asChild disabled={Boolean(selection)}>
         <KanbanCardView
           task={task}
           done={props.done}
@@ -152,7 +198,8 @@ export function KanbanCard(props: KanbanCardProps) {
           shortName={shortName}
           onEdit={props.onEdit}
           onDelete={props.onDelete}
-          renaming={renaming}
+          renaming={renaming && !selection}
+          selection={selection}
           onRenameCommit={(title) => {
             stopRenaming();
             onRename?.(task, title);
@@ -162,11 +209,14 @@ export function KanbanCard(props: KanbanCardProps) {
           data-flip-id={String(task.id)}
           data-flip-active={isDragging}
           style={{ transform: CSS.Transform.toString(transform), transition }}
-          {...attributes}
-          {...listeners}
-          onClick={() => props.onEdit?.(task)}
-          onKeyDown={handleKeyDown}
-          className={cn(isDragging && "border-dashed border-primary/70 bg-primary/5 shadow-none *:invisible")}
+          {...(!selection && attributes)}
+          {...(!selection && listeners)}
+          onClick={selection ? selection.onToggle : () => props.onEdit?.(task)}
+          onKeyDown={selection ? undefined : handleKeyDown}
+          className={cn(
+            selection?.checked && "border-primary/60 bg-primary/5",
+            isDragging && "border-dashed border-primary/70 bg-primary/5 shadow-none *:invisible",
+          )}
         />
       </ContextMenuTrigger>
       <TaskContextContent

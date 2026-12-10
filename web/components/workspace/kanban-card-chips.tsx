@@ -56,7 +56,13 @@ export function TaskTypeIcon({ type }: { type: TaskType | undefined }) {
 }
 
 function Chip({ className, ...props }: React.ComponentProps<typeof Badge>) {
-  return <Badge variant="outline" className={cn("max-w-full gap-1 font-normal text-muted-foreground", className)} {...props} />;
+  return (
+    <Badge
+      variant="secondary"
+      className={cn("max-w-full gap-1 rounded-md bg-muted font-normal text-muted-foreground", className)}
+      {...props}
+    />
+  );
 }
 
 export function KanbanCardChips({ task, enabledColumns }: { task: Task; enabledColumns: Map<string, boolean> }) {
@@ -71,7 +77,7 @@ export function KanbanCardChips({ task, enabledColumns }: { task: Task; enabledC
   const priorityLabel = priority ? t(`priority__${task.priority}`) : "";
 
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex min-w-0 flex-wrap items-center gap-1">
       {priority && (
         <Chip role="img" aria-label={priorityLabel} title={priorityLabel}>
           <priority.icon className={priority.className} aria-hidden="true" />

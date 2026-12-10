@@ -1,5 +1,6 @@
 import type { Task, ChecklistItem, Assignee } from "@/lib/types";
 import { addTask, updateTask, deleteTask, getAssignees, addAssignee as addAssigneeDB } from "@/lib/db";
+import { createBulkTaskStatusAction } from "./bulk-task-status";
 
 type NotifyType = "success" | "error";
 
@@ -543,6 +544,7 @@ export function createTaskActions(deps: TaskActionDeps) {
     handleDeleteTask,
     handleDeleteSelectedTasks,
     handleStatusChange,
+    moveTasks: createBulkTaskStatusAction(deps),
     handlePriorityChange,
     handleTaskUpdate,
     handleKanbanMove,

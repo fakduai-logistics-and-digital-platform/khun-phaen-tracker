@@ -3,7 +3,7 @@
 import type { Assignee, Project, Sprint, Task } from "@/lib/types";
 import { CalendarView } from "./calendar-view";
 import { GanttView } from "./gantt-view";
-import { KanbanBoard } from "./kanban-board";
+import { KanbanBoard, type KanbanBoardProps } from "./kanban-board";
 import { SheetView } from "./sheet-view";
 import { TableView } from "./table-view";
 import { TaskList } from "./task-list";
@@ -14,6 +14,7 @@ type Id = string | number;
 const FADE_IN = "animate-in fade-in duration-200";
 
 export interface WorkspaceViewsProps {
+  workspaceId?: string;
   loadingData: boolean;
   filteredTasks: Task[];
   tasks: Task[];
@@ -29,6 +30,7 @@ export interface WorkspaceViewsProps {
   projects?: Project[];
   onTaskUpdate?: (detail: { id: Id; updates: Partial<Task> }) => void;
   onStatusChange?: (detail: { id: Id; status: Task["status"] }) => void;
+  onMoveTasks?: KanbanBoardProps["onMoveTasks"];
   onPriorityChange?: (detail: { id: Id; priority: Task["priority"] }) => void;
   onEdit?: (task: Task) => void;
   onAddTask?: (status: Task["status"]) => void;
@@ -44,6 +46,7 @@ export interface WorkspaceViewsProps {
 }
 
 export function WorkspaceViews({
+  workspaceId,
   loadingData,
   filteredTasks,
   tasks,
@@ -59,6 +62,7 @@ export function WorkspaceViews({
   projects,
   onTaskUpdate,
   onStatusChange,
+  onMoveTasks,
   onPriorityChange,
   onEdit,
   onAddTask,
@@ -83,9 +87,11 @@ export function WorkspaceViews({
       ) : currentView === "kanban" ? (
         <div className={FADE_IN}>
           <KanbanBoard
+            key={workspaceId}
             tasks={tasks}
             {...paging}
             onMove={({ id, newStatus }) => onStatusChange?.({ id, status: newStatus })}
+            onMoveTasks={onMoveTasks}
             onEdit={onEdit}
             onAdd={onAddTask}
             onDelete={onDelete}

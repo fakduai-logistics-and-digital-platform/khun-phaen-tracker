@@ -157,6 +157,7 @@ export default function WorkspacePage() {
             />
 
             <WorkspaceViews
+              workspaceId={String(page.workspaceId ?? "")}
               loadingData={page.loadingData}
               filteredTasks={page.filteredTasks}
               tasks={page.tasks}
@@ -172,6 +173,7 @@ export default function WorkspacePage() {
               projects={projectList}
               onTaskUpdate={(detail) => void taskActions.handleTaskUpdate(ev(detail))}
               onStatusChange={(detail) => void taskActions.handleStatusChange(ev(detail))}
+              onMoveTasks={taskActions.moveTasks}
               onPriorityChange={(detail) => void taskActions.handlePriorityChange(ev(detail))}
               onAddTask={isMyTasksWorkspace ? undefined : page.addTaskInStatus}
               onEdit={page.openTaskPage}
