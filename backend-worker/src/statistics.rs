@@ -40,8 +40,9 @@ pub async fn archive(
     {
         return http::error(404, "Sprint not found");
     }
-    let result=db::statement(&env.d1("DB")?,"UPDATE documents SET payload=json_set(payload,'$.is_archived',json('true'),'$.updated_at',?),updated_at=? WHERE workspace_id=? AND kind='tasks' AND json_extract(payload,'$.sprint_id')=? AND json_extract(payload,'$.status')='done' AND COALESCE(json_extract(payload,'$.is_archived'),0)=0",&[db::timestamp().into(),db::timestamp().into(),ws.into(),sprint.into()])?.run().await?;
-    let count = result.meta()?.and_then(|m| m.changes).unwrap_or(0);
+    // RETURNING counts only the archived tasks; D1's change count also includes rows written by triggers.
+    let archived: Vec<Value>=db::all(&env.d1("DB")?,"UPDATE documents SET payload=json_set(payload,'$.is_archived',json('true'),'$.updated_at',?),updated_at=? WHERE workspace_id=? AND kind='tasks' AND json_extract(payload,'$.sprint_id')=? AND json_extract(payload,'$.status')='done' AND COALESCE(json_extract(payload,'$.is_archived'),0)=0 RETURNING id",&[db::timestamp().into(),db::timestamp().into(),ws.into(),sprint.into()]).await?;
+    let count = archived.len();
     crate::realtime::publish(env, ws, "task", "refresh", "", Value::Null).await;
     http::ok(json!({"success":true,"archived_count":count}))
 }

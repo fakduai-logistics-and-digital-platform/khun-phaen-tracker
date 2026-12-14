@@ -14,7 +14,8 @@ const INSTRUCTIONS: &str = "Rules for tasks created or edited through this serve
 3) project is required on create: use the exact name of an existing project (call list_projects first). \
 4) category is required on create and must be \"งานหลัก\" (main work) or \"งานรอง\" (secondary work). \
 5) Leave progress updates and questions as task comments with add_task_comment (fix them with edit_task_comment); they are written as the key owner. Write @Name to tag someone in a comment and they are notified. \
-6) Tasks are always linked to the workspace's latest sprint; sprint_id is set by the server and cannot be changed. \
+6) To pick up work, call next_task, move the task to in-progress with update_task_status, and comment as you go. \
+7) Tasks are always linked to the workspace's latest sprint; sprint_id is set by the server and cannot be changed. \
 Pick task_type and category from what the work actually is; ask the user when unsure.";
 const PROTOCOL: &str = "2025-03-26";
 
@@ -37,6 +38,12 @@ fn tools() -> Vec<Value> {
             "List tasks assigned to the key owner across all workspaces. Optional filters: status, page, limit",
             json!({"status":{"type":"string"},"page":{"type":"number"},"limit":{"type":"number"}}),
             &[],
+        ),
+        tool(
+            "next_task",
+            "Get the task to work on next: the open todo task assigned to the key owner or to nobody, highest priority first (urgent, high, medium or none, low), then the earliest due date, then the lowest task number. Returns task null when there is none. It does not claim the task: move it to in-progress with update_task_status before you start. Optional: project (exact name from list_projects)",
+            json!({"workspace_id":ws,"project":{"type":"string"}}),
+            &["workspace_id"],
         ),
         tool(
             "update_task_status",
@@ -199,6 +206,7 @@ fn plan(name: &str, args: &Value) -> std::result::Result<(Method, String, Option
             };
             (Method::Get, path, None)
         }
+        "next_task" => (Method::Get, format!("{}/tasks/next{}", base(args)?, query_of(args, &["project"])), None),
         "update_task_status" => {
             let status = arg(args, "status")?;
             if !["pending", "todo", "in-progress", "in-test", "tested", "done"].contains(&status) {

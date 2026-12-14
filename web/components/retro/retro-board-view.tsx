@@ -176,6 +176,9 @@ export function RetroBoardView({
             onEdit={(card, patch) => actions.editCard(card, patch)}
             onDelete={(card) => setConfirm({ kind: "card", card })}
             onVote={(card, delta) => void actions.vote(card, delta)}
+            onMerge={(card, into) => actions.mergeCard(card, into)}
+            onComment={(card, text) => actions.addComment(card, text)}
+            onDeleteComment={(card, id) => void actions.deleteComment(card, id)}
           />
         ))}
       </div>

@@ -17,6 +17,7 @@ const SWITCHES: { key: keyof RetroSettings; group: "board" | "cards" }[] = [
   { key: "one_vote_per_card", group: "cards" },
   { key: "allow_cards", group: "cards" },
   { key: "allow_move", group: "cards" },
+  { key: "allow_comments", group: "cards" },
   { key: "show_dates", group: "cards" },
 ];
 

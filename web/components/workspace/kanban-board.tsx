@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   KeyboardSensor,
@@ -98,6 +98,8 @@ export function KanbanBoard({
     if (!draggingRef.current) setColumns(groupTasks(tasks));
   }, [tasks]);
 
+  // A stable id keeps dnd-kit's generated aria-describedby the same on the server and the client.
+  const dndId = useId();
   const [collapsed, setCollapsed] = useState<ColumnStatus[]>([]);
   const [selection, setSelection] = useState<Set<string> | null>(null);
   const [moving, setMoving] = useState(false);
@@ -356,6 +358,7 @@ export function KanbanBoard({
         </DropdownMenu>
       </div>
       <DndContext
+        id={dndId}
         sensors={sensors}
         collisionDetection={detectCollision}
         onDragStart={handleDragStart}

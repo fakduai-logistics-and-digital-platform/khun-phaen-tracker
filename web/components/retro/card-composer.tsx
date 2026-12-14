@@ -10,11 +10,14 @@ const MAX_CARD = 1000;
 /** Writes or edits a card. Ctrl/Cmd+Enter saves, Escape cancels. */
 export function CardComposer({
   initial = "",
+  maxLength = MAX_CARD,
   submitLabel,
   onSubmit,
   onCancel,
 }: {
   initial?: string;
+  /** Merged cards may hold more text than a single card. */
+  maxLength?: number;
   submitLabel: string;
   onSubmit: (text: string) => Promise<void>;
   onCancel: () => void;
@@ -42,7 +45,7 @@ export function CardComposer({
       <Textarea
         ref={box}
         value={text}
-        maxLength={MAX_CARD}
+        maxLength={maxLength}
         rows={3}
         placeholder={t("retro__card_placeholder")}
         aria-label={t("retro__card_placeholder")}

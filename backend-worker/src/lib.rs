@@ -12,6 +12,7 @@ mod comments;
 mod db;
 mod discord;
 mod discord_api;
+mod events;
 mod discord_login;
 mod discord_message;
 mod documents;
@@ -19,6 +20,7 @@ mod file_urls;
 mod http;
 mod mcp;
 mod notifications;
+mod pagination;
 mod qa;
 mod qa_history;
 mod qa_numbers;
@@ -354,6 +356,12 @@ pub(crate) async fn route(req: &mut Request, env: &Env) -> Result<Response> {
             )
             .await;
         }
+        if parts.len() == 4 && parts[3] == "events" && req.method() == Method::Get {
+            return events::feed(req, env, &user, parts[2]).await;
+        }
+        if parts.len() == 5 && parts[3] == "tasks" && parts[4] == "next" && req.method() == Method::Get {
+            return events::next_task(req, env, &user, parts[2]).await;
+        }
         if parts.len() == 4 && parts[3] == "realtime-ticket" && req.method() == Method::Post {
             return realtime::ticket(env, &user, parts[2], &auth::token(req).unwrap_or_default())
                 .await;
@@ -417,4 +425,3 @@ async fn public(req: &mut Request, env: &Env, parts: &[&str]) -> Result<Option<R
     }
     Ok(None)
 }
-mod pagination;

@@ -19,6 +19,9 @@ export function RetroColumn({
   onEdit,
   onDelete,
   onVote,
+  onMerge,
+  onComment,
+  onDeleteComment,
 }: {
   column: Column;
   board: RetroBoard;
@@ -28,6 +31,9 @@ export function RetroColumn({
   onEdit: (card: Card, patch: { text?: string; column_id?: string }) => Promise<unknown>;
   onDelete: (card: Card) => void;
   onVote: (card: Card, delta: 1 | -1) => void;
+  onMerge: (card: Card, into: Card) => Promise<unknown>;
+  onComment: (card: Card, text: string) => Promise<unknown>;
+  onDeleteComment: (card: Card, commentId: string) => void;
 }) {
   const { t } = useI18n();
   const [adding, setAdding] = useState(false);
@@ -70,6 +76,10 @@ export function RetroColumn({
             onEdit={(patch) => onEdit(card, patch)}
             onDelete={() => onDelete(card)}
             onVote={(delta) => onVote(card, delta)}
+            siblings={cards}
+            onMerge={(into) => onMerge(card, into)}
+            onComment={(text) => onComment(card, text)}
+            onDeleteComment={(id) => onDeleteComment(card, id)}
           />
         ))}
       </div>

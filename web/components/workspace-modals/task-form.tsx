@@ -81,6 +81,20 @@ export function TaskForm({
   }, [currentProject, editingTask, workspaceShortName, workspaceName]);
   const displayTaskNumber = editingTask?.task_number ?? nextTaskNumber;
 
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!show) return;
+    function handleSaveShortcut(event: KeyboardEvent) {
+      // Editors inside the form (comment composer, bulk checklist) handle their own ⌘↵ and prevent default.
+      if (!(event.metaKey || event.ctrlKey) || event.key !== "Enter" || event.defaultPrevented) return;
+      if (!formRef.current?.contains(event.target as Node)) return;
+      event.preventDefault();
+      formRef.current.requestSubmit();
+    }
+    document.addEventListener("keydown", handleSaveShortcut);
+    return () => document.removeEventListener("keydown", handleSaveShortcut);
+  }, [show]);
+
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!values.title.trim() || !values.date) return;
@@ -180,7 +194,7 @@ export function TaskForm({
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <form ref={formRef} onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-2">
               <div className={editing ? "grid h-full grid-cols-1 gap-4 xl:grid-cols-5" : "space-y-4"}>
                 <div className={cn("space-y-4", editing && "xl:col-span-3")}>

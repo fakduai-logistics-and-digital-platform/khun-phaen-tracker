@@ -13,13 +13,17 @@ use worker::*;
 const MAX_TITLE: usize = 120;
 const MAX_COLUMN_TITLE: usize = 60;
 const MAX_CARD: usize = 1000;
+/// Merged cards hold the text of several cards, so they may grow past a single card's limit.
+const MAX_MERGED_CARD: usize = 4000;
+const MAX_COMMENT: usize = 500;
+const MAX_COMMENTS: usize = 100;
 const MAX_COLUMNS: usize = 8;
 const MAX_VOTES_LIMIT: i64 = 50;
 const COLORS: [&str; 6] = ["blue", "green", "red", "purple", "amber", "slate"];
 const MAX_TIMER_MINUTES: i64 = 120;
 const MINUTE_MS: i64 = 60_000;
 /// Facilitator switches with their defaults. Keys outside this list are rejected.
-const SETTINGS: [(&str, bool); 8] = [
+const SETTINGS: [(&str, bool); 9] = [
     ("hide_cards", false),
     ("disable_voting", false),
     ("hide_vote_count", false),
@@ -28,6 +32,7 @@ const SETTINGS: [(&str, bool); 8] = [
     ("allow_move", true),
     ("show_dates", false),
     ("allow_guests", true),
+    ("allow_comments", true),
 ];
 
 pub fn setting(retro: &Value, key: &str) -> bool {
@@ -185,9 +190,44 @@ pub fn card_view(card: &Value, who: &str, retro: &Value) -> Value {
         "votes": if setting(retro, "hide_vote_count") { Value::Null } else { json!(vote_total(card)) },
         "my_votes": votes_by(card, who),
         "mine": mine,
+        "merged": count(&card["merged"]),
+        "comments": if hidden { json!([]) } else { comments_view(card, who) },
         "created_at": card["created_at"],
         "updated_at": card["updated_at"],
     })
+}
+
+/// Comments are anonymous like cards: each says only whether it is the caller's own.
+fn comments_view(card: &Value, who: &str) -> Value {
+    let list = card["comments"].as_array().into_iter().flatten();
+    json!(list
+        .map(|c| json!({"id":c["id"],"text":c["text"],"mine":http::text(c, "author") == who,"created_at":c["created_at"]}))
+        .collect::<Vec<_>>())
+}
+
+/// Joins two cards: texts one after the other, each participant's votes added up (capped at one
+/// per card when the retro allows only one), and comments kept in time order.
+pub fn merge_cards(target: &Value, source: &Value, one_vote_per_card: bool) -> std::result::Result<Value, &'static str> {
+    let text = format!("{}\n\n{}", http::text(target, "text"), http::text(source, "text"));
+    if chars(&text) > MAX_MERGED_CARD {
+        return Err("The merged card would be longer than 4000 characters");
+    }
+    let mut merged = target.clone();
+    merged["text"] = json!(text);
+    let mut all_votes = votes(target).clone();
+    for (who, n) in votes(source) {
+        let total = count(all_votes.get(who).unwrap_or(&json!(0))) + count(n);
+        all_votes.insert(who.clone(), json!(if one_vote_per_card { total.min(1) } else { total }));
+    }
+    merged["votes"] = Value::Object(all_votes);
+    let mut comments: Vec<Value> = [target, source]
+        .iter()
+        .flat_map(|c| c["comments"].as_array().cloned().unwrap_or_default())
+        .collect();
+    comments.sort_by(|a, b| http::text(a, "created_at").cmp(http::text(b, "created_at")));
+    merged["comments"] = json!(comments);
+    merged["merged"] = json!(count(&target["merged"]) + count(&source["merged"]) + 1);
+    Ok(merged)
 }
 
 /// The host runs the board; system admins can step in for any retro.
@@ -295,7 +335,7 @@ pub async fn handle(req: &mut Request, env: &Env, user: &User, parts: &[&str]) -
         (Some("cards"), card, rest, method) => {
             let who = me(env, retro_id, user)?;
             let manage = can_manage(&retro, user);
-            cards_route(req, env, &db, &retro, card, rest, method, &who, manage).await
+            cards_route(req, env, &db, &retro, card, rest, parts.get(6).copied(), method, &who, manage).await
         }
         _ => http::error(404, "Not found"),
     }
@@ -310,6 +350,7 @@ async fn cards_route(
     retro: &Value,
     card: Option<&str>,
     rest: Option<&str>,
+    sub: Option<&str>,
     method: Method,
     who: &str,
     manage: bool,
@@ -327,10 +368,15 @@ async fn cards_route(
     let Some(existing) = load_card(db, retro_id, card).await? else {
         return http::error(404, "Card not found");
     };
-    match (rest, method) {
-        (Some("vote"), Method::Post) => vote(req, env, db, retro, &existing, who).await,
-        (None, Method::Patch | Method::Put) => edit_card(req, env, db, retro, existing, who).await,
-        (None, Method::Delete) => {
+    match (rest, sub, method) {
+        (Some("vote"), None, Method::Post) => vote(req, env, db, retro, &existing, who).await,
+        (Some("merge"), None, Method::Post) => merge(req, env, db, retro, existing, who, manage).await,
+        (Some("comments"), None, Method::Post) => add_comment(req, env, db, retro, &existing, who).await,
+        (Some("comments"), Some(comment), Method::Delete) => {
+            delete_comment(env, db, retro, &existing, comment, who, manage).await
+        }
+        (None, None, Method::Patch | Method::Put) => edit_card(req, env, db, retro, existing, who, manage).await,
+        (None, None, Method::Delete) => {
             if http::text(&existing, "author") != who && !manage {
                 return http::error(403, "You can only delete your own cards");
             }
@@ -361,7 +407,9 @@ pub async fn public(req: &mut Request, env: &Env, parts: &[&str]) -> Result<Resp
     let method = req.method();
     match (parts.get(4).copied(), parts.get(5).copied(), parts.get(6).copied()) {
         (None, None, None) if method == Method::Get => http::ok(board(&db, retro, &who, false, true).await?),
-        (Some("cards"), card, rest) => cards_route(req, env, &db, &retro, card, rest, method, &who, false).await,
+        (Some("cards"), card, rest) => {
+            cards_route(req, env, &db, &retro, card, rest, parts.get(7).copied(), method, &who, false).await
+        }
         _ => http::error(404, "Not found"),
     }
 }
@@ -533,10 +581,10 @@ async fn update(req: &mut Request, env: &Env, db: &D1Database, mut retro: Value,
     http::ok(retro)
 }
 
-fn card_text(input: &Value) -> std::result::Result<String, &'static str> {
+fn card_text(input: &Value, limit: usize) -> std::result::Result<String, &'static str> {
     let text = http::text(input, "text").trim();
-    if text.is_empty() || chars(text) > MAX_CARD {
-        return Err("Cards must be 1 to 1000 characters");
+    if text.is_empty() || chars(text) > limit {
+        return Err("Cards must be 1 to 1000 characters (4000 for merged cards)");
     }
     Ok(text.to_owned())
 }
@@ -557,7 +605,7 @@ async fn add_card(req: &mut Request, env: &Env, db: &D1Database, retro: &Value, 
     if !has_column(retro, column) {
         return http::error(400, "Unknown column");
     }
-    let text = match card_text(&input) {
+    let text = match card_text(&input, MAX_CARD) {
         Ok(t) => t,
         Err(e) => return http::error(400, e),
     };
@@ -570,24 +618,39 @@ async fn add_card(req: &mut Request, env: &Env, db: &D1Database, retro: &Value, 
     http::ok(card_view(&card, who, retro))
 }
 
-async fn edit_card(req: &mut Request, env: &Env, db: &D1Database, retro: &Value, mut card: Value, who: &str) -> Result<Response> {
-    if http::text(&card, "author") != who {
-        return http::error(403, "You can only edit your own cards");
-    }
+/// Authors edit and move their own cards; the host may also move anyone's card, for example a
+/// "To Improve" card into "Action Items", even while moving is turned off for everyone else.
+async fn edit_card(
+    req: &mut Request,
+    env: &Env,
+    db: &D1Database,
+    retro: &Value,
+    mut card: Value,
+    who: &str,
+    manage: bool,
+) -> Result<Response> {
+    let mine = http::text(&card, "author") == who;
     let input = http::body(req).await?;
     let mut changed = false;
     if input.get("text").is_some() {
+        if !mine {
+            return http::error(403, "You can only edit your own cards");
+        }
         if !setting(retro, "allow_cards") {
             return http::error(409, "The host has paused editing cards");
         }
-        match card_text(&input) {
+        let limit = if count(&card["merged"]) > 0 { MAX_MERGED_CARD } else { MAX_CARD };
+        match card_text(&input, limit) {
             Ok(t) => card["text"] = json!(t),
             Err(e) => return http::error(400, e),
         }
         changed = true;
     }
     if let Some(column) = input.get("column_id").and_then(Value::as_str) {
-        if !setting(retro, "allow_move") {
+        if !mine && !manage {
+            return http::error(403, "You can only move your own cards");
+        }
+        if !manage && !setting(retro, "allow_move") {
             return http::error(409, "The host has turned off moving cards");
         }
         if !has_column(retro, column) {
@@ -603,6 +666,77 @@ async fn edit_card(req: &mut Request, env: &Env, db: &D1Database, retro: &Value,
     save_card(db, &card).await?;
     notify(env, "update", http::text(retro, "id")).await;
     http::ok(card_view(&card, who, retro))
+}
+
+/// `POST cards/:id/merge {"into": target}` folds this card into the target card and deletes it.
+/// The host may merge any two cards; anyone else only two of their own.
+async fn merge(req: &mut Request, env: &Env, db: &D1Database, retro: &Value, source: Value, who: &str, manage: bool) -> Result<Response> {
+    if setting(retro, "hide_cards") {
+        return http::error(409, "Show the cards before merging them");
+    }
+    let input = http::body(req).await?;
+    let retro_id = http::text(retro, "id");
+    let into = http::text(&input, "into");
+    if into.is_empty() || into == http::text(&source, "id") {
+        return http::error(400, "Pick another card to merge into");
+    }
+    let Some(target) = load_card(db, retro_id, into).await? else {
+        return http::error(404, "Card not found");
+    };
+    let owns_both = http::text(&source, "author") == who && http::text(&target, "author") == who;
+    if !manage && !owns_both {
+        return http::error(403, "Only the host can merge other people's cards");
+    }
+    let mut merged = match merge_cards(&target, &source, setting(retro, "one_vote_per_card")) {
+        Ok(m) => m,
+        Err(e) => return http::error(400, e),
+    };
+    merged["updated_at"] = json!(db::timestamp());
+    db.batch(vec![
+        db::statement(db, "UPDATE retro_cards SET payload=?,updated_at=? WHERE id=? AND retro_id=?", &[merged.to_string().into(), http::text(&merged, "updated_at").into(), into.into(), retro_id.into()])?,
+        db::statement(db, "DELETE FROM retro_cards WHERE id=? AND retro_id=?", &[http::text(&source, "id").into(), retro_id.into()])?,
+    ])
+    .await?;
+    notify(env, "update", retro_id).await;
+    http::ok(card_view(&merged, who, retro))
+}
+
+async fn add_comment(req: &mut Request, env: &Env, db: &D1Database, retro: &Value, card: &Value, who: &str) -> Result<Response> {
+    if !setting(retro, "allow_comments") {
+        return http::error(409, "The host has turned off comments");
+    }
+    if setting(retro, "hide_cards") && http::text(card, "author") != who {
+        return http::error(409, "Comments open once the cards are shown");
+    }
+    if card["comments"].as_array().is_some_and(|c| c.len() >= MAX_COMMENTS) {
+        return http::error(409, "This card has too many comments");
+    }
+    let input = http::body(req).await?;
+    let text = http::text(&input, "text").trim();
+    if text.is_empty() || chars(text) > MAX_COMMENT {
+        return http::error(400, "Comments must be 1 to 500 characters");
+    }
+    let comment = json!({"id":db::id(),"text":text,"author":who,"created_at":db::timestamp()});
+    let retro_id = http::text(retro, "id");
+    // Appended in one statement so two people commenting at once do not overwrite each other.
+    db::run(db, "UPDATE retro_cards SET payload=json_set(payload,'$.comments',json_insert(COALESCE(json_extract(payload,'$.comments'),json('[]')),'$[#]',json(?))),updated_at=? WHERE id=? AND retro_id=?", &[comment.to_string().into(), db::timestamp().into(), http::text(card, "id").into(), retro_id.into()]).await?;
+    notify(env, "update", retro_id).await;
+    let updated = load_card(db, retro_id, http::text(card, "id")).await?.unwrap_or_else(|| card.clone());
+    http::ok(card_view(&updated, who, retro))
+}
+
+async fn delete_comment(env: &Env, db: &D1Database, retro: &Value, card: &Value, comment: &str, who: &str, manage: bool) -> Result<Response> {
+    let found = card["comments"].as_array().into_iter().flatten().find(|c| http::text(c, "id") == comment);
+    let Some(found) = found else {
+        return http::error(404, "Comment not found");
+    };
+    if http::text(found, "author") != who && !manage {
+        return http::error(403, "You can only delete your own comments");
+    }
+    let retro_id = http::text(retro, "id");
+    db::run(db, "UPDATE retro_cards SET payload=json_set(payload,'$.comments',(SELECT json_group_array(json(value)) FROM json_each(retro_cards.payload,'$.comments') WHERE json_extract(value,'$.id')<>?)),updated_at=? WHERE id=? AND retro_id=?", &[comment.into(), db::timestamp().into(), http::text(card, "id").into(), retro_id.into()]).await?;
+    notify(env, "update", retro_id).await;
+    http::ok(json!({"success":true}))
 }
 
 /// Remaining votes check for adding one more vote; `limit` 0 means unlimited.
@@ -742,6 +876,39 @@ mod tests {
         assert!(!same_key("abc123", "abc12"));
         assert!(!same_key("", ""));
         assert_ne!(participant("s", "r", "guest:x"), participant("s", "r", "x"));
+    }
+
+    #[test]
+    fn merging_joins_text_votes_and_comments() {
+        let target = json!({"id":"t","text":"Slow CI","author":"a","votes":{"a":1,"b":1},
+            "comments":[{"id":"1","text":"yes","author":"b","created_at":"2"}]});
+        let source = json!({"id":"s","text":"Flaky tests","author":"b","votes":{"b":1,"c":2},
+            "comments":[{"id":"2","text":"same","author":"c","created_at":"1"}],"merged":1});
+        let merged = merge_cards(&target, &source, true).unwrap();
+        assert_eq!(merged["text"], "Slow CI\n\nFlaky tests");
+        assert_eq!(merged["votes"], json!({"a":1,"b":1,"c":1}), "one vote per card stays one");
+        assert_eq!(merged["author"], "a");
+        assert_eq!(merged["id"], "t");
+        assert_eq!(merged["merged"], 2);
+        let ids: Vec<&str> = merged["comments"].as_array().unwrap().iter().map(|c| http::text(c, "id")).collect();
+        assert_eq!(ids, ["2", "1"], "comments in time order");
+        assert_eq!(merge_cards(&target, &source, false).unwrap()["votes"]["c"], 2);
+        let long = json!({"text":"x".repeat(MAX_MERGED_CARD)});
+        assert!(merge_cards(&long, &source, true).is_err());
+    }
+
+    #[test]
+    fn comments_are_anonymous_and_hidden_with_the_card() {
+        let me = participant("s", "r", "me");
+        let other = participant("s", "r", "other");
+        let card = json!({"id":"c","text":"t","author":other,"votes":{},
+            "comments":[{"id":"1","text":"mine","author":me,"created_at":"t"},{"id":"2","text":"theirs","author":other,"created_at":"t"}]});
+        let view = card_view(&card, &me, &json!({}));
+        assert_eq!(view["comments"][0]["mine"], true);
+        assert_eq!(view["comments"][1]["mine"], false);
+        assert!(!view.to_string().contains(&other), "no participant keys in comments");
+        let hidden = card_view(&card, &me, &json!({"settings":{"hide_cards":true}}));
+        assert_eq!(hidden["comments"], json!([]));
     }
 
     #[test]

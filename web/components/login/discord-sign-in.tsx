@@ -7,12 +7,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-import { api } from "@/lib/api/apis";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { discordAuthCode } from "@/lib/discord/activity";
+import { discordActivitySignIn } from "@/lib/discord/sign-in";
 import { useI18n } from "@/lib/i18n";
 
-const REASONS = ["not_linked", "unavailable"];
 // Signing out returns here; only the first visit signs in without being asked.
 let attempted = false;
 
@@ -27,28 +25,14 @@ export function DiscordSignIn() {
   const start = useCallback(async () => {
     setBusy(true);
     setError("");
-    try {
-      const res = await api.discord.activityLogin(await discordAuthCode());
-      const data = await res.json();
-      if (!res.ok) {
-        setError(REASONS.includes(data.reason) ? data.reason : "generic");
-        return;
-      }
-      signIn(data.token, {
-        id: data.id || "",
-        email: data.email || "",
-        user_id: data.user_id || "",
-        role: data.role || "user",
-        discord_id: data.discord_id,
-        profile: data.profile,
-      });
-      router.push("/dashboard");
-    } catch (cause) {
-      console.error("Discord sign-in failed:", cause);
-      setError("generic");
-    } finally {
-      setBusy(false);
+    const result = await discordActivitySignIn();
+    setBusy(false);
+    if ("failure" in result) {
+      setError(result.failure);
+      return;
     }
+    signIn(result.token, result.user);
+    router.push("/dashboard");
   }, [router, signIn]);
 
   useEffect(() => {

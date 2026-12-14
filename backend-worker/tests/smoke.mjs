@@ -66,6 +66,32 @@ const ws=`/api/workspaces/${workspace.id}`;
   assert.equal((await request('/mcp','POST',{jsonrpc:'2.0',id:1,method:'tools/list'},runnerKey)).status,403);
   assert.ok((await fetch(`${base}${ws}/test-runs/${runId}`,{method:'DELETE',headers:{Authorization:`Bearer ${admin}`}})).ok);
 }
+// Change feed and next task: events are written with the change; next picks the caller's or an unassigned todo by priority.
+{
+  r=await request('/api/workspaces','POST',{name:'Feed smoke'},admin);assert.equal(r.status,200);const feed=r.body.workspace;const ws=`/api/workspaces/${feed.id}`;
+  r=await request(`${ws}/assignees`,'POST',{name:'Someone else'},admin);const other=r.body.assignee;
+  r=await request(`${ws}/events`,'GET',undefined,admin);assert.equal(r.status,200,JSON.stringify(r.body));
+  const start=r.body.last;assert.deepEqual(r.body.events,[]);
+  assert.equal((await request(`${ws}/events?since=0`,'GET',undefined,'nope')).status,401);
+  const make=async(title,priority,extra={})=>{const x=await request(`${ws}/tasks`,'POST',{title,priority,status:'todo',date:'2026-01-01',project:'feed',...extra},admin);assert.equal(x.status,200,JSON.stringify(x.body));return x.body.task;};
+  const low=await make('Low one','low');const high=await make('High one','high');await make('Taken by member','urgent',{assignee_ids:[other.id]});
+  r=await request(`${ws}/tasks/next`,'GET',undefined,admin);assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.task.id,high.id);
+  r=await request(`${ws}/tasks/next?project=none`,'GET',undefined,admin);assert.equal(r.body.task,null);
+  assert.equal((await request(`${ws}/tasks/${high.id}`,'PATCH',{status:'in-progress'},admin)).status,200);
+  assert.equal((await request(`${ws}/tasks/next`,'GET',undefined,admin)).body.task.id,low.id);
+  r=await request(`${ws}/events?since=${start}`,'GET',undefined,admin);
+  assert.deepEqual(r.body.events.map(e=>e.kind),['task.created','task.created','task.created','task.moved']);
+  const moved=r.body.events[3];assert.equal(moved.task_id,high.id);assert.equal(moved.from,'todo');assert.equal(moved.to,'in-progress');
+  const last=r.body.last;
+  r=await request(`${ws}/events?since=${last}`,'GET',undefined,admin);assert.deepEqual(r.body.events,[]);
+  const waiting=request(`${ws}/events?since=${last}&wait=10`,'GET',undefined,admin);
+  await new Promise(done=>setTimeout(done,500));
+  assert.equal((await request(`${ws}/tasks/${low.id}`,'DELETE',undefined,admin)).status,200);
+  r=await waiting;assert.deepEqual(r.body.events.map(e=>e.kind),['task.deleted']);
+  assert.equal((await request(`${ws}/events?since=99999999`,'GET',undefined,admin)).body.reset,true);
+  r=await request('/mcp','POST',{jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'next_task',arguments:{workspace_id:feed.id}}},admin);
+  assert.equal(r.status,200);assert.equal(JSON.parse(r.body.result.content[0].text).task,null,'the admin has no open todo left');
+}
 assert.equal((await request(`/api/workspaces/access/${workspace.id}`,'GET',undefined,outsider)).body.workspace.is_manager,false);
 assert.equal((await request(ws,'PUT',{name:'Worker smoke'},outsider)).status,403);
 assert.equal((await request(`/api/auth/users?workspace_id=${workspace.id}`,'GET',undefined,outsider)).status,403);
@@ -159,6 +185,36 @@ assert.equal(r.body.cards[0].mine,false);
 await request(`/api/retros/${activityBoard.id}`,'PATCH',{settings:{allow_guests:false}},outsider);
 assert.equal((await request(activityJoin,'POST',activityProof)).status,409);
 assert.equal((await request(activityPath+activityKey,'GET',undefined,undefined,activityGuest)).status,403);
+// Moving to Action Items, merging and comments: the host (outsider) manages; a guest is an ordinary participant.
+{
+  r=await request('/api/retros','POST',{title:'Merge and comment',columns:[{title:'To Improve',color:'red'},{title:'Action Items',color:'purple'}]},outsider);
+  assert.equal(r.status,200,JSON.stringify(r.body));const mb=r.body;const [improve,action]=mb.columns.map(c=>c.id);
+  const gp=`/api/public/retros/${mb.id}`;const gk=`?key=${mb.share_key}`;const gh={'X-Retro-Guest':crypto.randomUUID()};
+  const add=async(text,token,headers)=>{const x=headers?await request(`${gp}/cards${gk}`,'POST',{column_id:improve,text},undefined,headers):await request(`/api/retros/${mb.id}/cards`,'POST',{column_id:improve,text},token);assert.equal(x.status,200,JSON.stringify(x.body));return x.body;};
+  const g1=await add('Slow CI',null,gh);const g2=await add('Flaky tests',null,gh);const h1=await add('No reviews',outsider);
+  const mc=`/api/retros/${mb.id}/cards`;
+  assert.equal((await request(`${gp}/cards/${h1.id}${gk}`,'PATCH',{column_id:action},undefined,gh)).status,403,'a guest cannot move the host card');
+  r=await request(`${mc}/${g1.id}`,'PATCH',{column_id:action},outsider);assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.column_id,action,'the host moves a guest card to Action Items');
+  assert.equal((await request(`${mc}/${g1.id}`,'PATCH',{text:'Hijack'},outsider)).status,403,'the host cannot rewrite it');
+  await request(`/api/retros/${mb.id}`,'PATCH',{settings:{allow_move:false}},outsider);
+  assert.equal((await request(`${mc}/${g1.id}`,'PATCH',{column_id:improve},outsider)).status,200,'the host moves even with moving off');
+  assert.equal((await request(`${gp}/cards/${g2.id}${gk}`,'PATCH',{column_id:action},undefined,gh)).status,409);
+  await request(`${gp}/cards/${g2.id}/vote${gk}`,'POST',{delta:1},undefined,gh);
+  r=await request(`${gp}/cards/${g2.id}/comments${gk}`,'POST',{text:'Same here'},undefined,gh);assert.equal(r.status,200,JSON.stringify(r.body));
+  assert.equal(r.body.comments.length,1);assert.equal(r.body.comments[0].mine,true);assert.equal(r.body.comments[0].author,undefined);
+  r=await request(`${mc}/${g2.id}/comments`,'POST',{text:'Lets fix it'},outsider);const hostComment=r.body.comments.find(c=>c.mine);
+  assert.equal(r.body.comments.length,2);assert.equal(r.body.comments[0].mine,false);
+  assert.equal((await request(`${gp}/cards/${g2.id}/comments/${hostComment.id}${gk}`,'DELETE',undefined,undefined,gh)).status,403);
+  assert.equal((await request(`${gp}/cards/${h1.id}/merge${gk}`,'POST',{into:g1.id},undefined,gh)).status,403,'a guest cannot merge the host card');
+  r=await request(`${gp}/cards/${g2.id}/merge${gk}`,'POST',{into:g1.id},undefined,gh);assert.equal(r.status,200,'a guest merges two own cards');
+  assert.equal(r.body.text,'Slow CI\n\nFlaky tests');assert.equal(r.body.merged,1);assert.equal(r.body.my_votes,1);assert.equal(r.body.comments.length,2);
+  r=await request(`/api/retros/${mb.id}`,'GET',undefined,outsider);assert.deepEqual(r.body.cards.map(c=>c.id).sort(),[g1.id,h1.id].sort(),'the merged card is gone');
+  r=await request(`${mc}/${h1.id}/merge`,'POST',{into:g1.id},outsider);assert.equal(r.status,200,'the host merges anyone');assert.equal(r.body.merged,2);
+  assert.equal((await request(`${mc}/${g1.id}/comments/${hostComment.id}`,'DELETE',undefined,outsider)).status,200);
+  await request(`/api/retros/${mb.id}`,'PATCH',{settings:{allow_comments:false}},outsider);
+  assert.equal((await request(`${mc}/${g1.id}/comments`,'POST',{text:'x'},outsider)).status,409);
+  assert.equal((await request(`/api/retros/${mb.id}`,'DELETE',undefined,outsider)).status,200);
+}
 assert.equal((await request(rt,'DELETE',undefined,outsider)).status,200,'the host can delete');
 r=await request('/api/retros','POST',{title:'Admin cleanup',columns:[{title:'A',color:'blue'}]},outsider);
 assert.equal((await request(`/api/retros/${r.body.id}`,'DELETE',undefined,admin)).status,200);

@@ -15,6 +15,7 @@ export type RetroSettings = {
   allow_move: boolean;
   show_dates: boolean;
   allow_guests: boolean;
+  allow_comments: boolean;
 };
 
 /** Shared countdown: running when `ends_at_ms` is set, paused when `remaining_ms` is set. */
@@ -41,6 +42,9 @@ export type Retro = {
 
 /** A card as the server shows it: never who wrote it or who voted, only whether it is yours.
  * `text` is null while the host hides other people's cards; `votes` is null while counts are hidden. */
+/** Comments are anonymous too: only whether each one is yours. */
+export type RetroComment = { id: string; text: string; mine: boolean; created_at: string };
+
 export type RetroCard = {
   id: string;
   column_id: string;
@@ -49,6 +53,10 @@ export type RetroCard = {
   votes: number | null;
   my_votes: number;
   mine: boolean;
+  /** How many cards were merged into this one. */
+  merged: number;
+  /** Empty while the card is hidden. */
+  comments: RetroComment[];
   created_at: string;
   updated_at: string;
 };

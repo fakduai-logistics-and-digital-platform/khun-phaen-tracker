@@ -142,6 +142,24 @@ export function useRetroBoard(retroId: string, access: RetroAccess) {
       run(() => call(`/cards/${card.id}`, "DELETE", undefined, () => api.retros.deleteCard(retroId, card.id))),
     vote: (card: RetroCard, delta: 1 | -1) =>
       run(() => call(`/cards/${card.id}/vote`, "POST", { delta }, () => api.retros.vote(retroId, card.id, delta))),
+    mergeCard: (card: RetroCard, into: RetroCard) =>
+      run(() =>
+        call(`/cards/${card.id}/merge`, "POST", { into: into.id }, () =>
+          api.retros._send(`/${retroId}/cards/${card.id}/merge`, "POST", { into: into.id }),
+        ),
+      ),
+    addComment: (card: RetroCard, text: string) =>
+      run(() =>
+        call(`/cards/${card.id}/comments`, "POST", { text }, () =>
+          api.retros._send(`/${retroId}/cards/${card.id}/comments`, "POST", { text }),
+        ),
+      ),
+    deleteComment: (card: RetroCard, commentId: string) =>
+      run(() =>
+        call(`/cards/${card.id}/comments/${commentId}`, "DELETE", undefined, () =>
+          api.retros._send(`/${retroId}/cards/${card.id}/comments/${commentId}`, "DELETE"),
+        ),
+      ),
     update: (patch: Record<string, unknown>) => run(() => api.retros.update(retroId, patch)),
     remove: () => run(() => api.retros.remove(retroId)),
   };

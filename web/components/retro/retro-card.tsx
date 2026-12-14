@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { EyeOff, Minus, MoreVertical, Plus, ThumbsUp } from "lucide-react";
+import { EyeOff, ListChecks, Merge, Minus, MoreVertical, Plus, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -17,6 +17,14 @@ import { useI18n } from "@/lib/i18n";
 import { colorOf, type RetroBoard, type RetroCard as Card } from "@/lib/retro/types";
 import { cn } from "@/lib/utils";
 import { CardComposer } from "./card-composer";
+import { RetroCardComments } from "./retro-card-comments";
+
+const MAX_MERGED_CARD = 4000;
+
+function preview(text: string | null) {
+  const line = text?.split("\n").find((l) => l.trim())?.trim() ?? "";
+  return line.length > 48 ? `${line.slice(0, 48)}…` : line;
+}
 
 function Votes({
   card,
@@ -77,6 +85,10 @@ export function RetroCard({
   onEdit,
   onDelete,
   onVote,
+  siblings,
+  onMerge,
+  onComment,
+  onDeleteComment,
 }: {
   card: Card;
   board: RetroBoard;
@@ -84,19 +96,34 @@ export function RetroCard({
   onEdit: (patch: { text?: string; column_id?: string }) => Promise<unknown>;
   onDelete: () => void;
   onVote: (delta: 1 | -1) => void;
+  /** Cards in the same column, the ones this card can be merged into. */
+  siblings: Card[];
+  onMerge: (into: Card) => Promise<unknown>;
+  onComment: (text: string) => Promise<unknown>;
+  onDeleteComment: (commentId: string) => void;
 }) {
   const { t, locale } = useI18n();
   const [editing, setEditing] = useState(false);
   const { settings } = board;
   const open = board.status === "open";
   const canEdit = open && card.mine && settings.allow_cards;
-  const canMove = open && card.mine && settings.allow_move && board.columns.length > 1;
+  // The host can move anyone's card, e.g. from "To Improve" into "Action Items", even with moving off.
+  const canMove = open && board.columns.length > 1 && (board.can_manage || (card.mine && settings.allow_move));
+  const actionColumn = canMove
+    ? board.columns.find((column) => column.id !== card.column_id && /action/i.test(column.title))
+    : undefined;
+  const mergeTargets =
+    open && !settings.hide_cards && (board.can_manage || card.mine)
+      ? siblings.filter((other) => other.id !== card.id && other.text !== null && (board.can_manage || other.mine))
+      : [];
+  const canMerge = mergeTargets.length > 0;
   const canDelete = open && (card.mine || board.can_manage);
 
   if (editing && card.text !== null) {
     return (
       <CardComposer
         initial={card.text}
+        maxLength={card.merged > 0 ? MAX_MERGED_CARD : undefined}
         submitLabel={t("retro__save")}
         onCancel={() => setEditing(false)}
         onSubmit={async (text) => {
@@ -121,7 +148,7 @@ export function RetroCard({
         ) : (
           <p className="min-w-0 flex-1 text-sm leading-relaxed break-words whitespace-pre-wrap">{card.text}</p>
         )}
-        {(canEdit || canMove || canDelete) && (
+        {(canEdit || canMove || canMerge || canDelete) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" className="-me-1 -mt-1 shrink-0" aria-label={t("retro__card_actions")}>
@@ -130,6 +157,12 @@ export function RetroCard({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {canEdit && <DropdownMenuItem onSelect={() => setEditing(true)}>{t("retro__edit")}</DropdownMenuItem>}
+              {actionColumn && (
+                <DropdownMenuItem onSelect={() => void onEdit({ column_id: actionColumn.id })}>
+                  <ListChecks />
+                  {t("retro__move_to_column", { column: actionColumn.title })}
+                </DropdownMenuItem>
+              )}
               {canMove && (
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>{t("retro__move_to")}</DropdownMenuSubTrigger>
@@ -145,9 +178,24 @@ export function RetroCard({
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
               )}
+              {canMerge && (
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <Merge />
+                    {t("retro__merge_into")}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="max-w-72">
+                    {mergeTargets.map((other) => (
+                      <DropdownMenuItem key={other.id} onSelect={() => void onMerge(other)}>
+                        <span className="truncate">{preview(other.text)}</span>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              )}
               {canDelete && (
                 <>
-                  {(canEdit || canMove) && <DropdownMenuSeparator />}
+                  {(canEdit || canMove || canMerge) && <DropdownMenuSeparator />}
                   <DropdownMenuItem variant="destructive" onSelect={onDelete}>
                     {t("retro__delete")}
                   </DropdownMenuItem>
@@ -161,6 +209,7 @@ export function RetroCard({
         <span className="text-xs text-muted-foreground">
           {[
             card.mine ? t("retro__yours") : "",
+            card.merged > 0 ? t("retro__merged_count", { n: card.merged + 1 }) : "",
             settings.show_dates
               ? new Date(card.created_at).toLocaleString(locale === "th" ? "th-TH" : "en-US", {
                   dateStyle: "short",
@@ -173,6 +222,7 @@ export function RetroCard({
         </span>
         {!settings.disable_voting && <Votes card={card} board={board} onVote={onVote} />}
       </div>
+      <RetroCardComments card={card} board={board} onComment={onComment} onDeleteComment={onDeleteComment} />
     </article>
   );
 }
