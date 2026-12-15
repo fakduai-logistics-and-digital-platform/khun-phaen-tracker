@@ -15,8 +15,15 @@ fn plain(text: &str, limit: usize) -> String {
     out
 }
 
-fn link(app_url: &str, meta: &Value) -> Option<String> {
+/// Tasks are linked through the Worker's preview page, which gives chat apps a title to show and then sends people on to
+/// the task; without a public Worker address the link goes straight to the app.
+fn link(app_url: &str, share_url: &str, meta: &Value) -> Option<String> {
     let test_case = meta["source_type"] == "test_case";
+    if !test_case && !share_url.is_empty() {
+        let mut url = Url::parse(&format!("{}/share/task", share_url.trim_end_matches('/'))).ok()?;
+        url.query_pairs_mut().append_pair("ws", http::text(meta, "workspace_id")).append_pair("id", http::text(meta, "source_id"));
+        return Some(url.into());
+    }
     let path = if test_case { "workspaces/test-cases/editor" } else { "workspaces/task" };
     let mut url = Url::parse(&format!("{}/{path}/", app_url.trim_end_matches('/'))).ok()?;
     {
@@ -35,7 +42,7 @@ fn link(app_url: &str, meta: &Value) -> Option<String> {
     Some(url.into())
 }
 
-pub fn notification(locale: &str, meta: &Value, app_url: &str) -> String {
+pub fn notification(locale: &str, meta: &Value, app_url: &str, share_url: &str) -> String {
     let actor = plain(http::text(meta, "actor_name"), 80);
     let title = plain(http::text(meta, "source_title"), 200);
     let mention = meta["kind"] == "mention";
@@ -52,7 +59,7 @@ pub fn notification(locale: &str, meta: &Value, app_url: &str) -> String {
     if mention && !excerpt.is_empty() {
         text.push_str(&format!("\n> {excerpt}"));
     }
-    if let Some(url) = link(app_url, meta) {
+    if let Some(url) = link(app_url, share_url, meta) {
         text.push_str(&format!("\n{url}"));
     }
     text
@@ -74,16 +81,23 @@ mod tests {
     #[test]
     fn user_text_cannot_inject_links_or_lines() {
         let meta = json!({"kind":"mention","source_type":"task","source_id":"t1","workspace_id":"w1","actor_name":"A","source_title":"[free](https://evil.test)\n# now","excerpt":"hi"});
-        let text = notification("en", &meta, APP);
+        let text = notification("en", &meta, APP, "");
         assert!(text.contains(r"\[free\]\(https://evil.test\) \# now"));
         assert!(text.ends_with("\n> hi\nhttps://example.test/app/workspaces/task/?ws=w1&id=t1"));
     }
     #[test]
+    fn tasks_link_through_the_preview_page_when_the_worker_address_is_known() {
+        let task = json!({"kind":"assignment","source_type":"task","source_id":"t1","workspace_id":"w1","actor_name":"A","source_title":"T"});
+        assert!(notification("en", &task, APP, "https://api.test/").ends_with("\nhttps://api.test/share/task?ws=w1&id=t1"));
+        let case = json!({"kind":"assignment","source_type":"test_case","source_id":"c1","workspace_id":"w1","suite_id":"s1","actor_name":"A","source_title":"T"});
+        assert!(notification("en", &case, APP, "https://api.test/").contains("/workspaces/test-cases/editor/"));
+    }
+    #[test]
     fn test_case_assignments_link_to_the_editor() {
         let meta = json!({"source_type":"test_case","source_id":"c1","suite_id":"s1","workspace_id":"w1","actor_name":"A","source_title":"Login"});
-        let text = notification("th", &meta, APP);
+        let text = notification("th", &meta, APP, "");
         assert!(text.contains("มอบหมาย test case"));
         assert!(text.ends_with("/app/workspaces/test-cases/editor/?ws=w1&suite=s1&case=c1"));
-        assert!(!notification("th", &meta, "").contains("http"));
+        assert!(!notification("th", &meta, "", "").contains("http"));
     }
 }

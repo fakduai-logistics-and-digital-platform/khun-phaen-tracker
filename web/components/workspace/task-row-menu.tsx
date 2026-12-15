@@ -18,9 +18,8 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
-import { withBase } from "@/lib/base-path";
 import { useI18n } from "@/lib/i18n";
-import { taskPath } from "@/lib/routes";
+import { taskShareLink } from "@/lib/routes";
 import type { Sprint, Task } from "@/lib/types";
 import { tOr } from "./t-or";
 
@@ -105,7 +104,7 @@ function TaskRowMenuItems({
   }
 
   const key = taskKey(task, shortName);
-  const link = () => `${window.location.origin}${withBase(taskPath(task.workspace_id ?? "", task.id ?? ""))}`;
+  const link = () => taskShareLink(task.workspace_id ?? "", task.id ?? "");
 
   return (
     <>

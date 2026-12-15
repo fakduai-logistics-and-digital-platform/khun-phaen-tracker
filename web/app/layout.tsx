@@ -19,13 +19,13 @@ export const metadata: Metadata = {
     siteName: "Khun Phaen",
     title: "Khun Phaen — ระบบจัดการงาน",
     description: "ระบบจัดการงานสำหรับทีม จัดการงาน, sprint, test cases และอื่นๆ",
-    images: [{ url: "logo-light.svg", width: 340, height: 340, alt: "Khun Phaen" }],
+    images: [{ url: "og-image.png", width: 512, height: 512, alt: "Khun Phaen" }],
   },
   twitter: {
     card: "summary",
     title: "Khun Phaen — ระบบจัดการงาน",
     description: "ระบบจัดการงานสำหรับทีม จัดการงาน, sprint, test cases และอื่นๆ",
-    images: ["logo-light.svg"],
+    images: ["og-image.png"],
   },
 };
 

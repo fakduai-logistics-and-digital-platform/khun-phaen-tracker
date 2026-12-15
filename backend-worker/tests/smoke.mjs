@@ -231,6 +231,18 @@ try {
   assert.match(task.created_at,/^\d{4}-\d{2}-\d{2}T/);assert.equal(task.workspace_id,workspace.id);assert.equal(task.task_number,1);
   for(let i=0;i<20 && !events.some(e=>e.type==='data');i++)await new Promise(r=>setTimeout(r,50));
   assert.ok(events.some(e=>e.type==='data' && JSON.parse(e.data).id===task.id),'server event after D1 write');
+  // Link preview for chat apps: public, only title/status/project/workspace, and unknown ids look like the generic page.
+  {
+    const share=async(ws,id)=>{const x=await fetch(`${base}/share/task?ws=${ws}&id=${id}`);return {status:x.status,type:x.headers.get('content-type'),html:await x.text()}};
+    let p=await share(workspace.id,task.id);
+    assert.equal(p.status,200);assert.match(p.type,/text\/html/);
+    assert.ok(p.html.includes('og:title')&&p.html.includes(`content="${task.title}"`),'preview carries the task title');
+    assert.ok(p.html.includes('http-equiv="refresh"')&&p.html.includes(`ws=${workspace.id}&amp;id=${task.id}`),'people are sent on to the task');
+    assert.ok(!p.html.includes(String(task.description||'\u0000')),'the description is never in the preview');
+    const generic=await share(workspace.id,'00000000-0000-0000-0000-000000000000');
+    assert.equal(generic.status,200);assert.ok(generic.html.includes('content="Khun Phaen"'),'unknown task gets the generic card');
+    assert.equal((await share(workspace.id,"a'b")).status,400);
+  }
   const list=await request(taskPath,'GET',undefined,admin);assert.equal(list.body.total,1);assert.equal(list.body.tasks[0].id,task.id);
   r=await request(`${taskPath}/${task.id}`,'PUT',{title:'Updated task',project:'',duration_minutes:5,start_date:'2026-11-06',date:'2026-11-06',end_date:null,due_date:null,status:'done',priority:'high',task_type:null,category:'Development',notes:'Full form update',assignee_ids:[],sprint_id:null,is_archived:false,checklist:[],links:[],testcase_id:null,id:'forged',task_number:999},admin);
   assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.task.title,'Updated task');assert.equal(r.body.task.id,task.id);assert.equal(r.body.task.task_number,1);assert.equal(r.body.task.sprint_id,null);

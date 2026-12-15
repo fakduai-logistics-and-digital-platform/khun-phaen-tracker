@@ -1,3 +1,5 @@
+import { API_BASE_URL } from "@/lib/api/apis";
+import { withBase } from "@/lib/base-path";
 import { MY_TASKS_WORKSPACE_ID } from "@/lib/stores/workspace";
 
 const MY_TASKS_SLUG = "my-tasks";
@@ -30,6 +32,19 @@ export function workspacePath(id: string, ...segments: string[]) {
 
 export function taskPath(workspaceId: string, taskId: string | number) {
   return build("/workspaces/task", { ws: workspaceSlug(workspaceId), id: taskId });
+}
+
+/**
+ * Link to paste into chat apps. Facebook and Discord do not run JavaScript, so a link to the static page only ever
+ * shows the generic site card; the Worker's preview page carries the task's title and sends people on to the task.
+ * Without an absolute API address (local dev) it is the plain page link.
+ */
+export function taskShareLink(workspaceId: string, taskId: string | number) {
+  if (/^https?:\/\//.test(API_BASE_URL) && workspaceId !== MY_TASKS_WORKSPACE_ID) {
+    const query = new URLSearchParams({ ws: workspaceId, id: String(taskId) });
+    return `${API_BASE_URL.replace(/\/api\/?$/, "")}/share/task?${query}`;
+  }
+  return `${window.location.origin}${withBase(taskPath(workspaceId, taskId))}`;
 }
 
 export function publicTestCasesPath(workspaceId: string, projectId?: string) {

@@ -15,6 +15,7 @@ mod discord_api;
 mod events;
 mod discord_login;
 mod discord_message;
+mod share;
 mod documents;
 mod file_urls;
 mod http;
@@ -86,6 +87,9 @@ pub(crate) async fn route(req: &mut Request, env: &Env) -> Result<Response> {
     }
     if path == "/mcp" {
         return mcp::handle(req, env).await;
+    }
+    if req.method() == Method::Get && path == "/share/task" {
+        return share::task(req, env).await;
     }
     if parts.first() != Some(&"api") {
         return http::error(404, "Not found");

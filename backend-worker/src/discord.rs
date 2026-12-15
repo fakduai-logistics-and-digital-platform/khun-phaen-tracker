@@ -171,6 +171,7 @@ pub async fn deliver_due(env: &Env) -> Result<()> {
     }
     let jobs: Vec<Job> = db::all(&db, &format!("SELECT j.id,j.attempts,n.payload,l.user_id,l.discord_id,l.channel_id,l.locale {eligible} AND j.next_attempt<=? AND j.claimed_until<=? ORDER BY j.created_at LIMIT ?"), &[now.into(), now.into(), BATCH.into()]).await?;
     let app_url = http::setting(env, "APP_URL");
+    let share_url = http::setting(env, "PUBLIC_URL");
     for job in jobs {
         let claimed: Option<Value> = db::first(
             &db,
@@ -182,7 +183,7 @@ pub async fn deliver_due(env: &Env) -> Result<()> {
             continue;
         }
         let meta: Value = serde_json::from_str(&job.payload)?;
-        let text = discord_message::notification(&job.locale, &meta, &app_url);
+        let text = discord_message::notification(&job.locale, &meta, &app_url, &share_url);
         let outcome = discord_api::direct_message(env, &token, &job.discord_id, job.channel_id.as_deref(), &text).await;
         let (wait, stop) = match outcome {
             discord_api::Outcome::Sent(channel) => {
